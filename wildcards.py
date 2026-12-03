@@ -91,8 +91,10 @@ def get_all_wildcards():
                             files_list.add(normalized_name)
     return sorted(files_list)
 
-def process_random_options(text, seed):
+def process_random_options(text, seed, recursion_depth=0):
     """Handle {option1|option2} syntax."""
+    if recursion_depth > 10:
+        return text
     rng = random.Random(seed)
     
     def replace_options(match):
@@ -101,13 +103,19 @@ def process_random_options(text, seed):
         selected = rng.choice(options)
         
         if '__' in selected or '{' in selected:
-            return process_wildcard_syntax(selected, seed + 1)
+            return process_wildcard_syntax(
+                selected,
+                seed + 1,
+                recursion_depth=recursion_depth + 1,
+            )
         return selected
     
     return re.sub(r'\{([^{}]+)\}', replace_options, text)
 
 def find_and_replace_wildcards(prompt, offset_seed, debug=False, recursion_depth=0):
     """Handle __wildcard__ syntax."""
+    if recursion_depth > 10:
+        return prompt
     regex_pattern = r'__([^_\\/][^__]*?)__'
     
     wildcard_count = 0
@@ -147,7 +155,7 @@ def process_wildcard_syntax(text, seed, debug=False, recursion_depth=0):
     if not text:
         return ""
         
-    text = process_random_options(text, seed)
+    text = process_random_options(text, seed, recursion_depth=recursion_depth)
     text = find_and_replace_wildcards(text, seed, debug, recursion_depth)
     return text
 
