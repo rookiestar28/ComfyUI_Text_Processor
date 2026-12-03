@@ -223,11 +223,29 @@ class AdvancedImageSaver:
         filename_prefix = filename_prefix.strip().strip(".")
         return filename_prefix or "ComfyUI"
 
+    def sanitize_filename_delimiter(self, filename_delimiter):
+        if filename_delimiter is None:
+            return "_"
+        delimiter = re.sub(r'[\\/]+', "_", str(filename_delimiter))
+        delimiter = re.sub(r'[<>:"|?*\x00-\x1f]+', "", delimiter)
+        return delimiter
+
     def build_preview_entry(self, full_output_folder, file_name):
         # IMPORTANT: ComfyUI /view and asset enrichment only serve host-managed output paths.
         output_dir = os.path.realpath(self.output_dir)
         full_output_folder = os.path.realpath(full_output_folder)
         if not self._is_within_directory(full_output_folder, output_dir):
+            return None
+        if (
+            not isinstance(file_name, str)
+            or not file_name
+            or file_name in {".", ".."}
+            or "/" in file_name
+            or "\\" in file_name
+        ):
+            return None
+        target_path = os.path.realpath(os.path.join(full_output_folder, file_name))
+        if not self._is_within_directory(target_path, output_dir):
             return None
 
         subfolder = os.path.relpath(full_output_folder, output_dir)
@@ -649,7 +667,7 @@ class AdvancedImageSaver:
                     keep_aesthetic_model_loaded="true", aesthetic_threshold=5.0,
                     aesthetic_score=None):
 
-        delimiter = filename_delimiter
+        delimiter = self.sanitize_filename_delimiter(filename_delimiter)
         number_padding = filename_number_padding
         lossless_webp = (lossless_webp == "true")
         optimize_image = (optimize_image == "true")
@@ -799,7 +817,9 @@ class AdvancedImageSaver:
                         file_name = f"{filename_prefix}{delimiter}{counter:0{number_padding}}{file_extension}"
 
             try:
-                full_file_path = os.path.join(full_output_folder, file_name)
+                full_file_path = os.path.realpath(os.path.join(full_output_folder, file_name))
+                if not self._is_within_directory(full_file_path, full_output_folder):
+                    raise ValueError(f"Unsafe output file path blocked: {file_name!r}")
                 
                 if extension in ["jpg", "jpeg"]:
                     if img.mode != "RGB":

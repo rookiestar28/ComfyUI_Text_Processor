@@ -42,9 +42,9 @@ class SimpleFileLock:
                     print(f"[TextStorage] Error: Could not acquire lock for {self.lock_file} after {self.timeout}s.")
                     try:
                         os.remove(self.lock_file)
-                    except:
+                    except OSError:
                         pass
-                    continue
+                    start_time = time.time()
                 time.sleep(self.delay)
 
     def __exit__(self, exc_type, exc_val, exc_tb):
@@ -79,13 +79,21 @@ class TextStorageHandler:
             return self.json_file
         return os.path.join(storage_dir, "text_storage.json")
     
+    def _is_within_directory(self, path, base_directory):
+        try:
+            base_dir = os.path.realpath(base_directory)
+            target = os.path.realpath(path)
+            return os.path.commonpath([target, base_dir]) == base_dir
+        except (OSError, ValueError):
+            return False
+
     def _ensure_storage_exists(self):
-        if not os.path.exists(self.storage_dir):
-            os.makedirs(self.storage_dir)
+        os.makedirs(self.storage_dir, exist_ok=True)
         if not os.path.exists(self.json_file):
             with SimpleFileLock(self.json_file):
-                with open(self.json_file, 'w', encoding='utf-8') as f:
-                    json.dump({}, f, indent=2)
+                if not os.path.exists(self.json_file):
+                    with open(self.json_file, 'w', encoding='utf-8') as f:
+                        json.dump({}, f, indent=2)
 
     def _sanitize_filename(self, name):
         return re.sub(r'[\\/?:|"<>]+', "", name).strip()
@@ -117,17 +125,25 @@ class TextStorageHandler:
         return sorted(list(keys))
 
     def read_content(self, key):
-        safe_name = key 
+        if not isinstance(key, str) or not key:
+            return ""
+        safe_name = key
+        allow_txt_lookup = (
+            safe_name not in {".", ".."}
+            and "/" not in safe_name
+            and "\\" not in safe_name
+            and not os.path.isabs(safe_name)
+        )
         for storage_dir in self._storage_dirs():
-            txt_path = os.path.join(storage_dir, f"{safe_name}.txt")
-
-            if os.path.exists(txt_path):
-                try:
-                    with open(txt_path, 'r', encoding='utf-8') as f:
-                        print(f"[TextReader] Loaded from TXT: {safe_name}.txt")
-                        return f.read()
-                except Exception as e:
-                    print(f"[TextReader] Error reading txt: {e}")
+            if allow_txt_lookup:
+                txt_path = os.path.join(storage_dir, f"{safe_name}.txt")
+                if self._is_within_directory(txt_path, storage_dir) and os.path.exists(txt_path):
+                    try:
+                        with open(txt_path, 'r', encoding='utf-8') as f:
+                            print(f"[TextReader] Loaded from TXT: {safe_name}.txt")
+                            return f.read()
+                    except Exception as e:
+                        print(f"[TextReader] Error reading txt: {e}")
 
             json_data = self._load_json_file(self._json_file_for_dir(storage_dir))
             if key in json_data:
@@ -175,6 +191,9 @@ class TextStorageHandler:
 
         raw_full_name = f"{prefix}{name}"
         clean_pattern = self._sanitize_filename(raw_full_name)
+        if not clean_pattern or clean_pattern in {".", ".."}:
+            print("[TextStorage] Error: Invalid or empty entry name.")
+            return
 
         with SimpleFileLock(self.json_file, timeout=10):
             
