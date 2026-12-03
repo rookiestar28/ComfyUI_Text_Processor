@@ -11,7 +11,8 @@ aesthetic-score filtering.
 - `allow_absolute_output_path`: Allows destinations outside the normal output root.
   Leave this disabled unless the destination is trusted.
 - `filename_prefix`: Base filename before the generated number.
-- `filename_delimiter`: Separator between the prefix and number.
+- `filename_delimiter`: Separator between the prefix and number. Path separators
+  become `_` and characters that are invalid in filenames are removed.
 - `filename_number_padding`: Minimum digit width of generated numbers.
 - `filename_number_start`: Places the generated number before the prefix.
 - `extension`: Output image format.
@@ -37,5 +38,6 @@ aesthetic-score filtering.
 Images that meet the active scoring policy are saved and returned through
 `filtered_images`. `files` reports saved paths and `scores` reports score values or
 diagnostics. Preview entries are emitted only for destinations that can be represented
-inside the normal output route. Model scoring requires the optional aesthetic
+inside the normal output route. Each file is written only after its final path is
+confirmed to stay inside the chosen output folder. Model scoring requires the optional aesthetic
 dependency and can consume substantial device memory when kept loaded.

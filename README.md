@@ -10,6 +10,26 @@ An advanced automation toolkit with 20 production nodes for text processing, reu
 
 <details>
 
+<summary><strong>Workflow tabs, wildcard safety, and community fixes</strong></summary>
+
+- `Global Random Seed` readback now updates widgets only in the workflow tab that
+  queued the prompt, so switching tabs before it arrives no longer overwrites
+  another workflow's seeds.
+- `Wildcards Processor` no longer hangs on wildcard files that refer back to
+  themselves; each expansion is capped, leftover tokens stay as written, and
+  ordinary prompts expand exactly as before.
+- Included community fixes: safer `Advanced Image Saver` filename delimiters and
+  output-path checks, `Text Storage` reads kept inside the storage folders with a
+  lock that no longer spins, and `Image Cropper` / mask handling for single images,
+  tiny crops, empty batches, and 2D or bfloat16 masks.
+- Refreshed compatibility contracts for ComfyUI Core 0.47 and Frontend 1.61,
+  including the separate graph that Frontend 1.61 keeps for each open workflow.
+- Updated CI and publishing tool dependencies.
+
+</details>
+
+<details>
+
 <summary><strong>Seed readback and host compatibility updated</strong></summary>
 
 - Fixed `Global Random Seed` widget readback inside open and closed nested
@@ -309,6 +329,7 @@ Saves text content to a file or internal database.
 Retrieves saved text content.
 
 * **Unified List:** Automatically scans and lists both JSON keys and `.txt` files from the storage folder.
+* **Contained Reads:** A `.txt` entry is read only when its name has no path separators and resolves inside a storage folder.
 * **Passthrough:** Outputs the selected text content string.
 * **> Important Note:** The dropdown list is generated when the node loads. If you have just saved a NEW file using the Writer node, you must **Refresh the ComfyUI Page (F5)** to see the new file appear in the Reader's list.
 
@@ -327,7 +348,9 @@ Generate rich, dynamic prompts using wildcard syntax (e.g., `__style__`) and ran
 * **Smart "Random" Mode**:
     The dropdown menu includes a special **"Random"** option. When selected, it picks a random wildcard file from your collection for that specific slot, adding an extra layer of surprise.
 * **Recursive Generation**:
-    Fully supports nested wildcards (e.g., a wildcard file containing other `__wildcards__`).
+    Fully supports nested wildcards (e.g., a wildcard file containing other `__wildcards__`), up to 10 nested levels.
+* **Bounded Expansion**:
+    Wildcard files that refer back to themselves cannot hang a run. Each expansion is limited to 1,000 wildcard lookups or choices and 65,536 inserted characters; anything beyond that stays as written, and the same seed always gives the same result.
 * **Independent Seeds**:
     Each input slot uses a unique internal seed offset. This ensures that even if you use the same `{A|B}` syntax in multiple slots, they won't rigidly output the same result.
 * **Cross-Platform**:
@@ -409,7 +432,10 @@ nodes present in the submitted prompt. Browser readback follows the full instanc
 path from the root graph for both open and closed nested subgraphs, so repeated
 local IDs do not redirect updates to another instance. Missing widgets, ambiguous
 paths, and malformed or excessively deep graphs safely omit readback without
-affecting the submitted backend assignment.
+affecting the submitted backend assignment. Readback is also limited to the
+workflow that queued the prompt: if another workflow tab is shown when it arrives,
+no widget changes, and the submitted seeds are still used. Two tabs opened from the
+same saved file share an identity and are not told apart.
 
 See [Global Random Seed](./web/docs/Global_RandomSeed.md) for the compact in-app
 input reference.
@@ -535,7 +561,8 @@ A professional-grade image export node with advanced quality control and aesthet
   * Relative paths are kept under ComfyUI output; absolute paths require the explicit `allow_absolute_output_path` opt-in.
   * Auto-create directories if they don't exist.
 * **Smart Filename Generation:**
-  * Customizable `filename_prefix`, `filename_delimiter`, and `filename_number_padding`.
+  * Customizable `filename_prefix`, `filename_delimiter`, and `filename_number_padding`; path separators in the delimiter become `_` and characters that are invalid in filenames are removed.
+  * Each file is written only after its final path is confirmed to stay inside the chosen output folder.
   * Auto-increment counter with conflict detection.
   * `filename_number_start` switches between number-first and number-last formats (`0001_prefix` vs `prefix_0001`).
   * `overwrite_mode = prefix_as_filename` uses the prefix as a static filename.
@@ -563,7 +590,7 @@ A handy utility to crop images directly within your workflow.
 * **Targeted Cropping:** Crop by fixed side length, aspect ratio, alignment, and XY offsets.
 * **Mask-guided Centering:** Can use an optional mask to bias the crop center toward the masked subject.
 * **Optional Rescaling:** Can rescale the cropped result by longest side, shortest side, width, or height.
-* **Batch Processing:** Supports cropping for image batches.
+* **Batch Processing:** Supports cropping for image batches; empty batches pass through, and crop and resize sizes never drop below one pixel.
 
 ### Resize Image Advanced
 

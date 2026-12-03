@@ -25,4 +25,5 @@ from a mask, and can resize the cropped result.
 The crop rectangle is constrained to the source image. A supplied mask can guide the
 center independently for each batch item; alignment and offsets determine the
 remaining placement. Resizing happens after cropping and does not produce a separate
-mask output.
+mask output. An empty batch passes through unchanged, and crop and resize sizes never
+drop below one pixel.
