@@ -13,6 +13,7 @@ const TIMINGS = new Set(["before_generation", "after_generation"]);
 const QUEUE_ACTIONS = new Set(["fixed", "increment", "decrement", "randomize"]);
 const DISTRIBUTIONS = new Set(["same", "increment", "decrement", "randomize"]);
 const TARGET_INPUTS = new Set(["seed", "noise_seed", "seed_num"]);
+const MAX_ROOT_GRAPH_ID_LENGTH = 256;
 
 function hasExactKeys(value, keys) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
@@ -48,6 +49,7 @@ function validateEvent(value) {
       "applied_seed",
       "next_value",
       "targets",
+      "root_graph_id",
     ]) ||
     typeof value.controller_id !== "string" ||
     value.controller_id.length === 0 ||
@@ -55,7 +57,13 @@ function validateEvent(value) {
     !TIMINGS.has(value.timing) ||
     !QUEUE_ACTIONS.has(value.queue_action) ||
     !DISTRIBUTIONS.has(value.distribution) ||
-    !Array.isArray(value.targets)
+    !Array.isArray(value.targets) ||
+    !(
+      value.root_graph_id === null ||
+      (typeof value.root_graph_id === "string" &&
+        value.root_graph_id.length > 0 &&
+        value.root_graph_id.length <= MAX_ROOT_GRAPH_ID_LENGTH)
+    )
   ) {
     return null;
   }
@@ -98,6 +106,7 @@ function validateEvent(value) {
     controllerId: value.controller_id,
     appliedSeedText: value.applied_seed,
     nextValueText: value.next_value,
+    rootGraphId: value.root_graph_id,
     targets,
   };
 }
@@ -108,12 +117,15 @@ function findWidget(node, name) {
     : undefined;
 }
 
-function resolveNode(nodeId) {
-  // CRITICAL: execution IDs are root-relative instance paths, never leaf IDs.
-  // Searching the active graph after a root miss can overwrite an unrelated seed.
-  const graph = [app.rootGraph, app.graph, app.canvas?.graph].find(
+function selectRootGraph() {
+  return [app.rootGraph, app.graph, app.canvas?.graph].find(
     (value) => typeof value?.getNodeById === "function",
   );
+}
+
+function resolveNode(graph, nodeId) {
+  // CRITICAL: execution IDs are root-relative instance paths, never leaf IDs.
+  // Searching the active graph after a root miss can overwrite an unrelated seed.
   if (!graph || nodeId.length > 4096) {
     return undefined;
   }
@@ -199,12 +211,21 @@ function applyReadback(event) {
     return;
   }
 
-  const controller = resolveNode(payload.controllerId);
+  const graph = selectRootGraph();
+  // CRITICAL: node IDs are workflow-local, and the event can arrive after the user
+  // switched to another workflow. Writing without this identity check overwrites
+  // same-ID seeds in the displayed workflow. Keep it before every write; a null id
+  // (API prompts without a workflow) keeps the legacy behavior.
+  if (payload.rootGraphId !== null && graph?.id !== payload.rootGraphId) {
+    return;
+  }
+
+  const controller = resolveNode(graph, payload.controllerId);
   setWidgetValue(controller, "value", payload.nextValueText);
   setWidgetValue(controller, "last_seed", payload.appliedSeedText);
 
   for (const target of payload.targets) {
-    const node = resolveNode(target.nodeId);
+    const node = resolveNode(graph, target.nodeId);
     for (const input of target.inputs) {
       if (input.seed > MAX_SAFE_INTEGER) {
         continue;

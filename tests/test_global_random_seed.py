@@ -397,7 +397,7 @@ class GlobalRandomSeedPromptTests(unittest.TestCase):
         self.assertEqual("client-a", sid)
         self.assertEqual("10:inner:controller", payload["controller_id"])
         self.assertEqual(["10:inner:target", "11:inner:target"], [target["node_id"] for target in payload["targets"]])
-        self.assertEqual({"controller_id", "seed_width", "timing", "queue_action", "distribution", "applied_seed", "next_value", "targets"}, set(payload))
+        self.assertEqual({"controller_id", "seed_width", "timing", "queue_action", "distribution", "applied_seed", "next_value", "targets", "root_graph_id"}, set(payload))
 
     def test_inspire_seed_boundary_does_not_touch_independent_seed_fields(self):
         maximum = "9007199254740991"
@@ -487,15 +487,63 @@ class GlobalRandomSeedPromptTests(unittest.TestCase):
                 "applied_seed",
                 "next_value",
                 "targets",
+                "root_graph_id",
             },
             set(payload),
         )
+        self.assertIsNone(payload["root_graph_id"])
         encoded = json.dumps(payload)
         decoded = json.loads(encoded)
         self.assertEqual(maximum, decoded["applied_seed"])
         self.assertNotIn("client-b", encoded)
         for forbidden in ("prompt", "workflow", "path", "credential", "cookie"):
             self.assertNotIn(forbidden, encoded.lower())
+
+    def test_event_echoes_the_queued_root_graph_id(self):
+        def envelope(extra_data, *, include=True):
+            data = _envelope({
+                "1": _controller(value="5", queue_action="randomize"),
+                "2": {"class_type": "Target", "inputs": {"seed": 0}},
+            })
+            if include:
+                data["extra_data"] = extra_data
+            return data
+
+        def workflow(value):
+            return {"extra_pnginfo": {"workflow": {"id": value, "nodes": []}}}
+
+        cases = [
+            ("uuid", workflow("6f1c2b0e-4c1a-4f8e-9a51-0b4c1d2e3f40"), "6f1c2b0e-4c1a-4f8e-9a51-0b4c1d2e3f40"),
+            ("max_length", workflow("g" * 256), "g" * 256),
+            ("too_long", workflow("g" * 257), None),
+            ("empty", workflow(""), None),
+            ("number", workflow(7), None),
+            ("object", workflow({"id": "x"}), None),
+            ("missing_id", {"extra_pnginfo": {"workflow": {"nodes": []}}}, None),
+            ("workflow_not_object", {"extra_pnginfo": {"workflow": ["x"]}}, None),
+            ("pnginfo_not_object", {"extra_pnginfo": "x"}, None),
+            ("extra_data_not_object", "x", None),
+            ("extra_data_missing", None, None),
+        ]
+        reference = None
+        for name, extra_data, expected in cases:
+            with self.subTest(case=name):
+                data = envelope(extra_data, include=name != "extra_data_missing")
+                before = copy.deepcopy(data)
+                result, server = self.run_hook(data, random_source=_SequenceRandom([123456]))
+                self.assertEqual(before, data)
+                self.assertEqual(1, len(server.sent))
+                _, payload, sid = server.sent[0]
+                self.assertEqual("client-a", sid)
+                self.assertEqual(expected, payload["root_graph_id"])
+                # Identity is echoed only; prompt mutation and RNG draws are unchanged.
+                comparable = ({key: value for key, value in payload.items() if key != "root_graph_id"},
+                              result["prompt"])
+                if reference is None:
+                    reference = comparable
+                self.assertEqual(reference, comparable)
+                if name != "extra_data_missing":
+                    self.assertEqual(before["extra_data"], result["extra_data"])
 
     def test_real_host_queue_shape_routes_top_level_client_id(self):
         data = {

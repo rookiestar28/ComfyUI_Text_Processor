@@ -122,6 +122,25 @@ def _distributed_seed(
     raise ValueError(f"unsupported distribution: {distribution!r}")
 
 
+MAX_ROOT_GRAPH_ID_LENGTH = 256
+
+
+def _queued_root_graph_id(json_data: dict[str, Any]) -> str | None:
+    """Return the queued workflow's root graph id, or None when it is unusable.
+
+    The frontend sends ``rootGraph.serialize()`` as ``extra_pnginfo.workflow``; Core
+    derives its own workflow id from the same field. The value is opaque: it is only
+    echoed to the queuing client, never parsed, logged or stored.
+    """
+    extra_data = json_data.get("extra_data")
+    pnginfo = extra_data.get("extra_pnginfo") if isinstance(extra_data, dict) else None
+    workflow = pnginfo.get("workflow") if isinstance(pnginfo, dict) else None
+    graph_id = workflow.get("id") if isinstance(workflow, dict) else None
+    if isinstance(graph_id, str) and 0 < len(graph_id) <= MAX_ROOT_GRAPH_ID_LENGTH:
+        return graph_id
+    return None
+
+
 def _plan_prompt_mutation(
     json_data: Any,
     random_source: RandomSource | None,
@@ -229,6 +248,7 @@ def _plan_prompt_mutation(
             "applied_seed": str(applied_seed),
             "next_value": str(next_value),
             "targets": event_targets,
+            "root_graph_id": _queued_root_graph_id(json_data),
         }
     return result, event, client_id
 

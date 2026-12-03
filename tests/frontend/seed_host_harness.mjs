@@ -135,6 +135,7 @@ export function eventPayload(overrides = {}) {
         inputs: [{ name: "seed", seed: "4294967295" }],
       },
     ],
+    root_graph_id: null,
     ...overrides,
   };
 }
