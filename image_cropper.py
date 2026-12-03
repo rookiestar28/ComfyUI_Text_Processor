@@ -16,10 +16,21 @@ def register_node(identifier: str, display_name: str):
 
 
 def tensor2pil(image: torch.Tensor) -> Image.Image:
-    return Image.fromarray(np.clip(255. * image.cpu().numpy().squeeze(), 0, 255).astype(np.uint8))
+    tensor = image.detach()
+    if tensor.ndim == 4 and tensor.shape[0] == 1:
+        tensor = tensor[0]
+    array = np.clip(
+        255.0 * tensor.to(device="cpu", dtype=torch.float32).numpy(), 0, 255
+    ).astype(np.uint8)
+    if array.ndim == 3 and array.shape[-1] == 1:
+        array = array[:, :, 0]
+    return Image.fromarray(array)
 
 def pil2tensor(image: Image.Image) -> torch.Tensor:
-    return torch.from_numpy(np.array(image).astype(np.float32) / 255.0).unsqueeze(0)
+    array = np.array(image).astype(np.float32) / 255.0
+    if array.ndim == 2:
+        array = np.expand_dims(array, axis=-1)
+    return torch.from_numpy(array).unsqueeze(0)
 
 def get_mask_center(mask: Image.Image):
     """計算 Mask 的重心座標 (x, y)"""
@@ -129,6 +140,9 @@ class _:
                 alignment, offset_x, offset_y,
                 scale_to_side, scale_to_length, interpolation_mode, mask=None):
         
+        if len(image) == 0:
+            return (image,)
+
         interp_mode = interpolation_mode.upper().replace(" ", "_")
         interp_mode = getattr(InterpolationMode, interp_mode)
 
@@ -173,11 +187,16 @@ class _:
                     crop_target_w = orig_w
                     crop_target_h = int(orig_w / ratio)
 
-            crop_target_w = min(crop_target_w, orig_w)
-            crop_target_h = min(crop_target_h, orig_h)
+            crop_target_w = max(1, min(crop_target_w, orig_w))
+            crop_target_h = max(1, min(crop_target_h, orig_h))
 
             if mask is not None and i < len(mask):
-                mask_pil = Image.fromarray((mask[i].cpu().numpy() * 255).astype(np.uint8), mode='L')
+                mask_array = np.clip(
+                    mask[i].detach().to(device="cpu", dtype=torch.float32).numpy() * 255.0,
+                    0,
+                    255,
+                ).astype(np.uint8)
+                mask_pil = Image.fromarray(mask_array, mode='L')
                 center_x, center_y = get_mask_center(mask_pil)
             else:
                 center_x, center_y = orig_w // 2, orig_h // 2
@@ -232,6 +251,9 @@ class _:
                     else:
                         resize_h = scale_to_length
                         resize_w = int(resize_h * current_ratio)
+
+                resize_w = max(1, resize_w)
+                resize_h = max(1, resize_h)
 
                 tensor_crop = pil2tensor(final_img)
                 tensor_crop = tensor_crop.permute(0, 3, 1, 2)
