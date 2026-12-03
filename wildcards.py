@@ -91,72 +91,120 @@ def get_all_wildcards():
                             files_list.add(normalized_name)
     return sorted(files_list)
 
-def process_random_options(text, seed, recursion_depth=0):
+# CRITICAL: the depth limit bounds chain length only, not fan-out. A file such as
+# loop.txt holding {__loop__|__loop__} makes every level re-expand the tokens a deeper
+# level returned literally, so work and output grow geometrically and hang the worker.
+# One budget per top-level call is charged for every lookup, choice and inserted
+# character; do not make it per level or skip charging misses.
+MAX_WILDCARD_EXPANSIONS = 1000
+MAX_WILDCARD_EXPANSION_CHARS = 65536
+
+
+class _ExpansionBudget:
+    """Shared limits for one top-level expansion; exhaustion is permanent."""
+
+    __slots__ = ("steps", "chars", "exhausted")
+
+    def __init__(self):
+        self.steps = MAX_WILDCARD_EXPANSIONS
+        self.chars = MAX_WILDCARD_EXPANSION_CHARS
+        self.exhausted = False
+
+    def take_step(self):
+        if self.exhausted or self.steps < 1:
+            self.exhausted = True
+            return False
+        self.steps -= 1
+        return True
+
+    def take_chars(self, text):
+        if self.exhausted or len(text) > self.chars:
+            self.exhausted = True
+            return False
+        self.chars -= len(text)
+        return True
+
+
+def process_random_options(text, seed, recursion_depth=0, *, _budget=None):
     """Handle {option1|option2} syntax."""
     if recursion_depth > 10:
         return text
+    budget = _budget if _budget is not None else _ExpansionBudget()
     rng = random.Random(seed)
-    
+
     def replace_options(match):
+        if not budget.take_step():
+            return match.group(0)
         options = [opt.strip() for opt in match.group(1).split('|')]
         if not options: return ""
         selected = rng.choice(options)
-        
+        if not budget.take_chars(selected):
+            return match.group(0)
+
         if '__' in selected or '{' in selected:
             return process_wildcard_syntax(
                 selected,
                 seed + 1,
                 recursion_depth=recursion_depth + 1,
+                _budget=budget,
             )
         return selected
-    
+
     return re.sub(r'\{([^{}]+)\}', replace_options, text)
 
-def find_and_replace_wildcards(prompt, offset_seed, debug=False, recursion_depth=0):
+def find_and_replace_wildcards(prompt, offset_seed, debug=False, recursion_depth=0, *, _budget=None):
     """Handle __wildcard__ syntax."""
     if recursion_depth > 10:
         return prompt
+    budget = _budget if _budget is not None else _ExpansionBudget()
     regex_pattern = r'__([^_\\/][^__]*?)__'
-    
+
     wildcard_count = 0
-    
+
     def replacement_func(match):
         nonlocal wildcard_count
-        wildcard_name = match.group(1) 
-        
+        if not budget.take_step():
+            return match.group(0)
+        wildcard_name = match.group(1)
+
         file_path = resolve_wildcard_path(wildcard_name)
-        
-        if file_path:
-            try:
-                with open(file_path, 'r', encoding='utf-8') as f:
-                    lines = [line.strip() for line in f.readlines() if line.strip()]
-                
-                if lines:
-                    match_seed = offset_seed + wildcard_count
-                    match_rng = random.Random(match_seed)
-                    selected = match_rng.choice(lines)
-                    
-                    wildcard_count += 1
-                    
-                    if '__' in selected or '{' in selected:
-                        return process_wildcard_syntax(selected, match_seed, debug, recursion_depth + 1)
-                    return selected
-            except Exception:
-                pass
-        
-        return match.group(0)
+        if not file_path:
+            return match.group(0)
+        try:
+            with open(file_path, 'r', encoding='utf-8') as f:
+                lines = [line.strip() for line in f.readlines() if line.strip()]
+        except (OSError, UnicodeError):
+            # Unreadable files keep their literal token; recursion stays outside this guard.
+            return match.group(0)
+        if not lines:
+            return match.group(0)
+
+        match_seed = offset_seed + wildcard_count
+        match_rng = random.Random(match_seed)
+        selected = match_rng.choice(lines)
+        if not budget.take_chars(selected):
+            return match.group(0)
+
+        wildcard_count += 1
+
+        if '__' in selected or '{' in selected:
+            return process_wildcard_syntax(selected, match_seed, debug, recursion_depth + 1, _budget=budget)
+        return selected
 
     return re.sub(regex_pattern, replacement_func, prompt)
 
-def process_wildcard_syntax(text, seed, debug=False, recursion_depth=0):
+def process_wildcard_syntax(text, seed, debug=False, recursion_depth=0, *, _budget=None):
     """Main processing pipeline."""
     if recursion_depth > 10: # 防止無限迴圈
         return text
     if not text:
         return ""
-        
-    text = process_random_options(text, seed, recursion_depth=recursion_depth)
-    text = find_and_replace_wildcards(text, seed, debug, recursion_depth)
+    budget = _budget if _budget is not None else _ExpansionBudget()
+    if budget.exhausted:
+        return text
+
+    text = process_random_options(text, seed, recursion_depth=recursion_depth, _budget=budget)
+    text = find_and_replace_wildcards(text, seed, debug, recursion_depth, _budget=budget)
     return text
 
 
