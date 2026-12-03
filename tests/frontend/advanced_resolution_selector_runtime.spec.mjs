@@ -19,7 +19,8 @@ const contract = JSON.parse(
 );
 
 
-const hostTiers = JSON.parse(await fs.readFile(path.join(repoRoot, "tests/fixtures/host_compatibility_matrix_v1.json"), "utf8")).tiers;
+const hostTiers = JSON.parse(await fs.readFile(path.join(repoRoot, "tests/fixtures/host_compatibility_matrix_v2.json"), "utf8")).tiers;
+const workflowFacadePath = path.join(repoRoot, "tests", "frontend", "support", "workflow_graph_facade.js");
 
 export async function loadExtension(page, tierId) {
   const extensionSource = await fs.readFile(extensionPath, "utf8");
@@ -142,6 +143,45 @@ test("registers the exact extension without changing protected host methods", as
     graphToPrompt: "graphToPrompt",
   });
 });
+
+
+for (const tier of hostTiers.filter((entry) => entry.graph_model === "per_workflow_root_graph")) {
+  test(`${tier.id}: host-routed onExecuted labels stay on the queued workflow's node`, async ({ page }) => {
+    await loadExtension(page, tier.id);
+    await page.addScriptTag({ path: workflowFacadePath });
+    const result = await page.evaluate(() => {
+      const facade = window.TPWorkflowGraphFacade.createWorkflowGraphs(window.__host.app, "per_workflow_root_graph");
+      const nodes = {};
+      // Node IDs are workflow-local, so both workflows hold a node "5".
+      for (const workflowId of ["workflow-a", "workflow-b"]) {
+        facade.open(workflowId);
+        const node = window.__registerNodeType({ name: "TP_AdvancedResolutionSelector" }, { id: "5" });
+        node.onConfigure({ outputs: structuredClone(node.outputs) });
+        nodes[workflowId] = facade.add(workflowId, node);
+      }
+      facade.show("workflow-a");
+      facade.show("workflow-b");
+      // The pinned HEAD routes `executed` by prompt_id to the queued workflow's graph.
+      facade.node("workflow-a", "5").onExecuted({ tp_advanced_resolution: [{ width: 1344, height: 768 }] });
+      return {
+        a: nodes["workflow-a"].outputs.slice(0, 2).map((slot) => slot.label),
+        b: nodes["workflow-b"].outputs.slice(0, 2).map((slot) => slot.label),
+        events: ["workflow-a", "workflow-b"].map((workflowId) => facade.graphOf(workflowId).events),
+        dirty: [nodes["workflow-a"].dirtyCalls.length, nodes["workflow-b"].dirtyCalls.length],
+        stale: facade.staleReads.length,
+        displayed: facade.displayedId,
+      };
+    });
+    expect(result).toEqual({
+      a: ["width: 1344", "height: 768"],
+      b: ["width", "height"],
+      events: [[{ graphId: "workflow-a", name: "node:slot-label:changed", payload: { nodeId: "5" } }], []],
+      dirty: [1, 0],
+      stale: 0,
+      displayed: "workflow-b",
+    });
+  });
+}
 
 
 for (const { id: tierId } of hostTiers) {

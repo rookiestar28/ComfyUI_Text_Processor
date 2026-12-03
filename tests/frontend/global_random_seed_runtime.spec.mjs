@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const hostTiers = JSON.parse(
   await fs.readFile(
-    path.join(repoRoot, "tests", "fixtures", "host_compatibility_matrix_v1.json"),
+    path.join(repoRoot, "tests", "fixtures", "host_compatibility_matrix_v2.json"),
     "utf8",
   ),
 ).tiers;

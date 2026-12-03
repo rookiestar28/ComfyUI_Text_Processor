@@ -562,8 +562,8 @@ class GlobalRandomSeedHostTierTests(unittest.TestCase):
         self.assertEqual(
             [
                 ("desktop_floor", "0.22.3", "1.43.18"),
-                ("core_declared_frontend", "0.43.0", "1.57.6"),
-                ("independent_frontend_head", "0.43.0", "1.60.0"),
+                ("core_declared_frontend", "0.47.0", "1.60.3"),
+                ("independent_frontend_head", "0.47.0", "1.61.11"),
             ],
             [
                 (

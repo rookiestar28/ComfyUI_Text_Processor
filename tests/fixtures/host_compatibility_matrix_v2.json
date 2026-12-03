@@ -1,0 +1,806 @@
+{
+  "schema_version": 2,
+  "observed_at": "2026-12-03",
+  "evidence_kind": "source_derived_contract",
+  "host_execution_verified": false,
+  "supersedes": {
+    "fixture": "host_compatibility_matrix_v1.json",
+    "observed_at": "2026-10-29"
+  },
+  "tiers": [
+    {
+      "id": "desktop_floor",
+      "pair_relation": "desktop_declared_pair",
+      "core": {
+        "version": "0.22.3",
+        "commit": "7c47f4db5b9bc8c8cc0923c74392a111c858d539", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+        "declared_frontend_version": "1.43.18",
+        "sources": {
+          "comfyui_version.py": {
+            "commit": "7c47f4db5b9bc8c8cc0923c74392a111c858d539", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "1e6429eda54869db2cc35ed556105d080bd35757", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/7c47f4db5b9bc8c8cc0923c74392a111c858d539/comfyui_version.py"
+          },
+          "requirements.txt": {
+            "commit": "7c47f4db5b9bc8c8cc0923c74392a111c858d539", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "43d496f63d17aaaa08f36eade8de900f84b2fb21", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/7c47f4db5b9bc8c8cc0923c74392a111c858d539/requirements.txt"
+          },
+          "nodes.py": {
+            "commit": "7c47f4db5b9bc8c8cc0923c74392a111c858d539", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "fdd6eeb5f459631fa6e6fefff2efe49feaa23a40", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/7c47f4db5b9bc8c8cc0923c74392a111c858d539/nodes.py"
+          },
+          "server.py": {
+            "commit": "7c47f4db5b9bc8c8cc0923c74392a111c858d539", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "44470b9042ed972ea68db915d270fbb470ffe216", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/7c47f4db5b9bc8c8cc0923c74392a111c858d539/server.py"
+          },
+          "execution.py": {
+            "commit": "7c47f4db5b9bc8c8cc0923c74392a111c858d539", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "4c7de2e84e781d6791e2c04d9bdb7dd86687e907", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/7c47f4db5b9bc8c8cc0923c74392a111c858d539/execution.py"
+          },
+          "folder_paths.py": {
+            "commit": "7c47f4db5b9bc8c8cc0923c74392a111c858d539", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "ad7f0f4fc3e9c48c5b1db69e0fcbf4df0cc5c109", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/7c47f4db5b9bc8c8cc0923c74392a111c858d539/folder_paths.py"
+          },
+          "comfy_api/v0_0_2/__init__.py": {
+            "commit": "7c47f4db5b9bc8c8cc0923c74392a111c858d539", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "c4fa1d97116dd23985244856eabb6076c3a0689f", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/7c47f4db5b9bc8c8cc0923c74392a111c858d539/comfy_api/v0_0_2/__init__.py"
+          },
+          "comfy_api/version_list.py": {
+            "commit": "7c47f4db5b9bc8c8cc0923c74392a111c858d539", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "be6e1db663974fcf7fb0b4fd7299742e9d4ec724", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/7c47f4db5b9bc8c8cc0923c74392a111c858d539/comfy_api/version_list.py"
+          },
+          "comfy_api/latest/_io.py": {
+            "commit": "7c47f4db5b9bc8c8cc0923c74392a111c858d539", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "5ed968960b1c78e9a200b9a740bc4f7c629ac83c", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/7c47f4db5b9bc8c8cc0923c74392a111c858d539/comfy_api/latest/_io.py"
+          },
+          "comfy_extras/nodes_resolution.py": {
+            "commit": "7c47f4db5b9bc8c8cc0923c74392a111c858d539", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "520b4067e271b928d2a75f56bded77b63aabbdd6", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/7c47f4db5b9bc8c8cc0923c74392a111c858d539/comfy_extras/nodes_resolution.py"
+          },
+          "comfy/cli_args.py": {
+            "commit": "7c47f4db5b9bc8c8cc0923c74392a111c858d539", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "76faed3ad5afc667c209a2d82b6e0ad934de4c80", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/7c47f4db5b9bc8c8cc0923c74392a111c858d539/comfy/cli_args.py"
+          }
+        }
+      },
+      "frontend": {
+        "version": "1.43.18",
+        "commit": "6a207bb52a887b1a70fbf654641ebc57710f97c7", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+        "sources": {
+          "package.json": {
+            "commit": "6a207bb52a887b1a70fbf654641ebc57710f97c7", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "60b0131c0f86a76d273ac86cd34ae3f6c8cb06cd", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/6a207bb52a887b1a70fbf654641ebc57710f97c7/package.json"
+          },
+          "src/scripts/app.ts": {
+            "commit": "6a207bb52a887b1a70fbf654641ebc57710f97c7", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "da2f071769705f46178852c7230f6d9d83e7ec13", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/6a207bb52a887b1a70fbf654641ebc57710f97c7/src/scripts/app.ts"
+          },
+          "src/scripts/api.ts": {
+            "commit": "6a207bb52a887b1a70fbf654641ebc57710f97c7", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "23f074b99c01a2ea8381ca9fb00de641ab7dca2f", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/6a207bb52a887b1a70fbf654641ebc57710f97c7/src/scripts/api.ts"
+          },
+          "src/services/extensionService.ts": {
+            "commit": "6a207bb52a887b1a70fbf654641ebc57710f97c7", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "57213b897d054855a2a9990f312d43e3581bcf2f", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/6a207bb52a887b1a70fbf654641ebc57710f97c7/src/services/extensionService.ts"
+          },
+          "src/services/litegraphService.ts": {
+            "commit": "6a207bb52a887b1a70fbf654641ebc57710f97c7", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "832a355eed5493c13065d123aeeacc20c7907762", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/6a207bb52a887b1a70fbf654641ebc57710f97c7/src/services/litegraphService.ts"
+          },
+          "src/utils/executionUtil.ts": {
+            "commit": "6a207bb52a887b1a70fbf654641ebc57710f97c7", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "a57d60822f7467510aeb6db96f217ac558515e41", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/6a207bb52a887b1a70fbf654641ebc57710f97c7/src/utils/executionUtil.ts"
+          },
+          "src/lib/litegraph/src/subgraph/ExecutableNodeDTO.ts": {
+            "commit": "6a207bb52a887b1a70fbf654641ebc57710f97c7", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "1ea33b319d41b5e0225b41a0a4fbb70ad1da53be", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/6a207bb52a887b1a70fbf654641ebc57710f97c7/src/lib/litegraph/src/subgraph/ExecutableNodeDTO.ts"
+          },
+          "src/utils/graphTraversalUtil.ts": {
+            "commit": "6a207bb52a887b1a70fbf654641ebc57710f97c7", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "c9167bdebf65d85b46481d8966df19070b6e73f8", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/6a207bb52a887b1a70fbf654641ebc57710f97c7/src/utils/graphTraversalUtil.ts"
+          },
+          "src/lib/litegraph/src/LGraph.ts": {
+            "commit": "6a207bb52a887b1a70fbf654641ebc57710f97c7", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "9699e5f453ce618912d70d54814f99043c2a78e7", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/6a207bb52a887b1a70fbf654641ebc57710f97c7/src/lib/litegraph/src/LGraph.ts"
+          },
+          "src/lib/litegraph/src/widgets/BaseWidget.ts": {
+            "commit": "6a207bb52a887b1a70fbf654641ebc57710f97c7", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "b87d4aad18e3be1572c24dc7c16177518c3c7fd0", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/6a207bb52a887b1a70fbf654641ebc57710f97c7/src/lib/litegraph/src/widgets/BaseWidget.ts"
+          },
+          "src/lib/litegraph/src/node/NodeSlot.ts": {
+            "commit": "6a207bb52a887b1a70fbf654641ebc57710f97c7", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "86329660a4f34a78f19d996113caab20a423b068", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/6a207bb52a887b1a70fbf654641ebc57710f97c7/src/lib/litegraph/src/node/NodeSlot.ts"
+          },
+          "src/services/nodeHelpService.ts": {
+            "commit": "6a207bb52a887b1a70fbf654641ebc57710f97c7", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "3bbebfdda3fa4705378c4de838b2df6bda7fb79a", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/6a207bb52a887b1a70fbf654641ebc57710f97c7/src/services/nodeHelpService.ts"
+          },
+          "src/composables/useNodeHelpContent.ts": {
+            "commit": "6a207bb52a887b1a70fbf654641ebc57710f97c7", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "81ef9ae473f362d271d1d18f8fe4e84c4985e79d", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/6a207bb52a887b1a70fbf654641ebc57710f97c7/src/composables/useNodeHelpContent.ts"
+          },
+          "src/workbench/utils/nodeHelpUtil.ts": {
+            "commit": "6a207bb52a887b1a70fbf654641ebc57710f97c7", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "2efec34a0214029df0c7adffe8929175c6def1cd", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/6a207bb52a887b1a70fbf654641ebc57710f97c7/src/workbench/utils/nodeHelpUtil.ts"
+          }
+        }
+      },
+      "widget_facade": "legacy",
+      "graph_model": "single_root_reconfigure",
+      "execution_event_routing": "displayed_graph"
+    },
+    {
+      "id": "core_declared_frontend",
+      "pair_relation": "core_declared_pair",
+      "widget_facade": "state_backed",
+      "graph_model": "single_root_reconfigure",
+      "execution_event_routing": "displayed_graph",
+      "core": {
+        "version": "0.47.0",
+        "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+        "declared_frontend_version": "1.60.3",
+        "release_tag_commit": "4ff9e8438fef74e5953a852e9ce22b738f0c837a", "_release_tag_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+        "post_release_commits": 16,
+        "sources": {
+          "app/governance.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "2172818ed8cf7e37f99e71cd429f8ecdf754f542", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/app/governance.py"
+          },
+          "comfy/cli_args.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "9e58a5eb602fe64d30e6c3429690121d2ea7be0b", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/comfy/cli_args.py"
+          },
+          "comfy_api/latest/_io.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "09d3349b30e58320cc81b1ed5123bdbb33412b53", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/comfy_api/latest/_io.py"
+          },
+          "comfy_api/v0_0_2/__init__.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "c4fa1d97116dd23985244856eabb6076c3a0689f", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/comfy_api/v0_0_2/__init__.py"
+          },
+          "comfy_api/version_list.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "be6e1db663974fcf7fb0b4fd7299742e9d4ec724", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/comfy_api/version_list.py"
+          },
+          "comfy_execution/asset_enrichment.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "a12e95eb03895ed45c670dc964d4da390e295dbf", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/comfy_execution/asset_enrichment.py"
+          },
+          "comfy_execution/graph.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "49f19e1aa03091903a648288a81cf84efdcd7435", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/comfy_execution/graph.py"
+          },
+          "comfy_execution/jobs.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "1a8dcf2e1a7a93339bddc69faf43e01b96f8d706", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/comfy_execution/jobs.py"
+          },
+          "comfy_execution/media_enrichment.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "707f3fd2ccff73b617b77f33a64d0167f8ff87dc", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/comfy_execution/media_enrichment.py"
+          },
+          "comfy_extras/nodes_resolution.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "49749de57ccbfb62b80f6f55ef868e5cf0aea349", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/comfy_extras/nodes_resolution.py"
+          },
+          "comfyui_version.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "b0b5c6d269bbceba30ab0c2a44c2222f2c433300", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/comfyui_version.py"
+          },
+          "execution.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "29a876d62efee37170b3cdeecfe2ae61511eacb0", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/execution.py"
+          },
+          "folder_paths.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "0673f6c958688ee5771cca35aa653b2062b02d60", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/folder_paths.py"
+          },
+          "nodes.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "87ded89c9d19b3ebbd9c273ee7016ab513609b70", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/nodes.py"
+          },
+          "requirements.txt": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "62e4bf5a272fef136f55a91e1a3089e1ee47334a", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/requirements.txt"
+          },
+          "server.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "3be020f5585faf394a542b15fdb981892d312751", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/server.py"
+          }
+        },
+        "absent_sources": []
+      },
+      "frontend": {
+        "version": "1.60.3",
+        "commit": "725f5df04c4ae65c08dcb419f658577e6baccce6", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+        "sources": {
+          "build/plugins/comfyAPIPlugin.ts": {
+            "commit": "725f5df04c4ae65c08dcb419f658577e6baccce6", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "96058c62a7b6c7b4faa4fb00ac0d9469cc037392", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/725f5df04c4ae65c08dcb419f658577e6baccce6/build/plugins/comfyAPIPlugin.ts"
+          },
+          "package.json": {
+            "commit": "725f5df04c4ae65c08dcb419f658577e6baccce6", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "b5f4aaecce962739a8de775be9d0184cfefbac6d", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/725f5df04c4ae65c08dcb419f658577e6baccce6/package.json"
+          },
+          "packages/api-client/src/ComfyApi.ts": {
+            "commit": "725f5df04c4ae65c08dcb419f658577e6baccce6", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "e26d48a9fcc3b826b599fd90e45e9721dcf2cb25", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/725f5df04c4ae65c08dcb419f658577e6baccce6/packages/api-client/src/ComfyApi.ts"
+          },
+          "packages/graph-model/src/widgetId.ts": {
+            "commit": "725f5df04c4ae65c08dcb419f658577e6baccce6", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "14bd2651ac8953844f3d46013e54f7568b442ff6", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/725f5df04c4ae65c08dcb419f658577e6baccce6/packages/graph-model/src/widgetId.ts"
+          },
+          "src/components/builder/useResolvedSelectedInputs.ts": {
+            "commit": "725f5df04c4ae65c08dcb419f658577e6baccce6", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "6aac24aa03a19a424c1bfbdad262edc4ff1d8b41", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/725f5df04c4ae65c08dcb419f658577e6baccce6/src/components/builder/useResolvedSelectedInputs.ts"
+          },
+          "src/composables/useNodeHelpContent.ts": {
+            "commit": "725f5df04c4ae65c08dcb419f658577e6baccce6", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "56faba608c99a7d6b5a42d3c687bc4d635401e9d", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/725f5df04c4ae65c08dcb419f658577e6baccce6/src/composables/useNodeHelpContent.ts"
+          },
+          "src/core/graph/nodeShell/slotLabelReactivity.regression.test.ts": {
+            "commit": "725f5df04c4ae65c08dcb419f658577e6baccce6", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "2964f0a8ca9d6ade548a829488ce457b3c9f5cc2", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/725f5df04c4ae65c08dcb419f658577e6baccce6/src/core/graph/nodeShell/slotLabelReactivity.regression.test.ts"
+          },
+          "src/core/graph/widgets/nodeWidgetValues.ts": {
+            "commit": "725f5df04c4ae65c08dcb419f658577e6baccce6", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "66f0a4832647cb9be246effc03c0a445123a0d7d", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/725f5df04c4ae65c08dcb419f658577e6baccce6/src/core/graph/widgets/nodeWidgetValues.ts"
+          },
+          "src/lib/litegraph/src/LGraph.ts": {
+            "commit": "725f5df04c4ae65c08dcb419f658577e6baccce6", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "6e5c0595abac6f8f5f3144cba0bc677b56fbda9d", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/725f5df04c4ae65c08dcb419f658577e6baccce6/src/lib/litegraph/src/LGraph.ts"
+          },
+          "src/lib/litegraph/src/extensionPersistence.ts": {
+            "commit": "725f5df04c4ae65c08dcb419f658577e6baccce6", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "7596e3527dab53b65d692c90f244446ffe1098e6", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/725f5df04c4ae65c08dcb419f658577e6baccce6/src/lib/litegraph/src/extensionPersistence.ts"
+          },
+          "src/lib/litegraph/src/node/NodeSlot.ts": {
+            "commit": "725f5df04c4ae65c08dcb419f658577e6baccce6", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "894801f25286d3177f8c3e466b0196e13d501b22", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/725f5df04c4ae65c08dcb419f658577e6baccce6/src/lib/litegraph/src/node/NodeSlot.ts"
+          },
+          "src/lib/litegraph/src/subgraph/ExecutableNodeDTO.ts": {
+            "commit": "725f5df04c4ae65c08dcb419f658577e6baccce6", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "e4b421c72c85c63bdfd07fa9280a1f5a856adac0", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/725f5df04c4ae65c08dcb419f658577e6baccce6/src/lib/litegraph/src/subgraph/ExecutableNodeDTO.ts"
+          },
+          "src/lib/litegraph/src/utils/restoredWidgetValue.ts": {
+            "commit": "725f5df04c4ae65c08dcb419f658577e6baccce6", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "57928c14c73e7a821301a3ac83abcb7987b8d291", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/725f5df04c4ae65c08dcb419f658577e6baccce6/src/lib/litegraph/src/utils/restoredWidgetValue.ts"
+          },
+          "src/lib/litegraph/src/widgets/BaseWidget.ts": {
+            "commit": "725f5df04c4ae65c08dcb419f658577e6baccce6", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "7a2164c3a9897b5f739c2e40cd649ba40b82aaf7", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/725f5df04c4ae65c08dcb419f658577e6baccce6/src/lib/litegraph/src/widgets/BaseWidget.ts"
+          },
+          "src/platform/extensions/services/extensionService.ts": {
+            "commit": "725f5df04c4ae65c08dcb419f658577e6baccce6", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "a3c5072cbe39c7a0e6842c31865d5d7864fba1b3", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/725f5df04c4ae65c08dcb419f658577e6baccce6/src/platform/extensions/services/extensionService.ts"
+          },
+          "src/scripts/api.ts": {
+            "commit": "725f5df04c4ae65c08dcb419f658577e6baccce6", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "131a5e37e502a7c40a44d094fb7c5534cc006410", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/725f5df04c4ae65c08dcb419f658577e6baccce6/src/scripts/api.ts"
+          },
+          "src/scripts/app.ts": {
+            "commit": "725f5df04c4ae65c08dcb419f658577e6baccce6", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "c3e608528e61f6f1981d461e8990114519451f5d", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/725f5df04c4ae65c08dcb419f658577e6baccce6/src/scripts/app.ts"
+          },
+          "src/services/litegraphService.ts": {
+            "commit": "725f5df04c4ae65c08dcb419f658577e6baccce6", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "b22edf3fb4eb6dc1340fa167ccab484c241e64f6", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/725f5df04c4ae65c08dcb419f658577e6baccce6/src/services/litegraphService.ts"
+          },
+          "src/services/nodeHelpService.ts": {
+            "commit": "725f5df04c4ae65c08dcb419f658577e6baccce6", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "5bf129e63abb774fea2baf4b6dd0e17379bbbb18", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/725f5df04c4ae65c08dcb419f658577e6baccce6/src/services/nodeHelpService.ts"
+          },
+          "src/stores/executionStore.ts": {
+            "commit": "725f5df04c4ae65c08dcb419f658577e6baccce6", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "8318e5313df7ef2829332fe99c77d42e54da3c1f", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/725f5df04c4ae65c08dcb419f658577e6baccce6/src/stores/executionStore.ts"
+          },
+          "src/utils/executionUtil.ts": {
+            "commit": "725f5df04c4ae65c08dcb419f658577e6baccce6", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "184c262f47182a1ea09c01211fb85e720195d499", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/725f5df04c4ae65c08dcb419f658577e6baccce6/src/utils/executionUtil.ts"
+          },
+          "src/utils/graphTraversalUtil.ts": {
+            "commit": "725f5df04c4ae65c08dcb419f658577e6baccce6", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "3d9572e154cbc141c4993af746e001372d51dd17", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/725f5df04c4ae65c08dcb419f658577e6baccce6/src/utils/graphTraversalUtil.ts"
+          },
+          "src/workbench/utils/nodeHelpUtil.ts": {
+            "commit": "725f5df04c4ae65c08dcb419f658577e6baccce6", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "13fb1ac6f6758e3c49b8ca0c5bab7a5692d3151a", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/725f5df04c4ae65c08dcb419f658577e6baccce6/src/workbench/utils/nodeHelpUtil.ts"
+          }
+        },
+        "absent_sources": [
+          "src/platform/workflow/core/services/presentRootGraph.ts"
+        ]
+      }
+    },
+    {
+      "id": "independent_frontend_head",
+      "pair_relation": "independent_source_observation",
+      "widget_facade": "state_backed",
+      "graph_model": "per_workflow_root_graph",
+      "execution_event_routing": "prompt_id_to_queued_workflow",
+      "core": {
+        "version": "0.47.0",
+        "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+        "declared_frontend_version": "1.60.3",
+        "release_tag_commit": "4ff9e8438fef74e5953a852e9ce22b738f0c837a", "_release_tag_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+        "post_release_commits": 16,
+        "sources": {
+          "app/governance.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "2172818ed8cf7e37f99e71cd429f8ecdf754f542", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/app/governance.py"
+          },
+          "comfy/cli_args.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "9e58a5eb602fe64d30e6c3429690121d2ea7be0b", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/comfy/cli_args.py"
+          },
+          "comfy_api/latest/_io.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "09d3349b30e58320cc81b1ed5123bdbb33412b53", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/comfy_api/latest/_io.py"
+          },
+          "comfy_api/v0_0_2/__init__.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "c4fa1d97116dd23985244856eabb6076c3a0689f", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/comfy_api/v0_0_2/__init__.py"
+          },
+          "comfy_api/version_list.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "be6e1db663974fcf7fb0b4fd7299742e9d4ec724", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/comfy_api/version_list.py"
+          },
+          "comfy_execution/asset_enrichment.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "a12e95eb03895ed45c670dc964d4da390e295dbf", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/comfy_execution/asset_enrichment.py"
+          },
+          "comfy_execution/graph.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "49f19e1aa03091903a648288a81cf84efdcd7435", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/comfy_execution/graph.py"
+          },
+          "comfy_execution/jobs.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "1a8dcf2e1a7a93339bddc69faf43e01b96f8d706", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/comfy_execution/jobs.py"
+          },
+          "comfy_execution/media_enrichment.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "707f3fd2ccff73b617b77f33a64d0167f8ff87dc", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/comfy_execution/media_enrichment.py"
+          },
+          "comfy_extras/nodes_resolution.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "49749de57ccbfb62b80f6f55ef868e5cf0aea349", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/comfy_extras/nodes_resolution.py"
+          },
+          "comfyui_version.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "b0b5c6d269bbceba30ab0c2a44c2222f2c433300", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/comfyui_version.py"
+          },
+          "execution.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "29a876d62efee37170b3cdeecfe2ae61511eacb0", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/execution.py"
+          },
+          "folder_paths.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "0673f6c958688ee5771cca35aa653b2062b02d60", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/folder_paths.py"
+          },
+          "nodes.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "87ded89c9d19b3ebbd9c273ee7016ab513609b70", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/nodes.py"
+          },
+          "requirements.txt": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "62e4bf5a272fef136f55a91e1a3089e1ee47334a", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/requirements.txt"
+          },
+          "server.py": {
+            "commit": "9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "3be020f5585faf394a542b15fdb981892d312751", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI/blob/9e7bef501473f86a55fa6a2a6b8eb651e0f1ceac/server.py"
+          }
+        },
+        "absent_sources": []
+      },
+      "frontend": {
+        "version": "1.61.11",
+        "commit": "5d8a91be74355ca4f8e07b28e79066006ec047de", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+        "release_tag_commit": "ba83295da259b4df6bbd6b03eec5471f80a1b0b9", "_release_tag_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+        "post_release_commits": 148,
+        "sources": {
+          "build/plugins/comfyAPIPlugin.ts": {
+            "commit": "5d8a91be74355ca4f8e07b28e79066006ec047de", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "96058c62a7b6c7b4faa4fb00ac0d9469cc037392", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/5d8a91be74355ca4f8e07b28e79066006ec047de/build/plugins/comfyAPIPlugin.ts"
+          },
+          "package.json": {
+            "commit": "5d8a91be74355ca4f8e07b28e79066006ec047de", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "bc2470db2c87051d7b935e31841da6a91a9d9133", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/5d8a91be74355ca4f8e07b28e79066006ec047de/package.json"
+          },
+          "packages/api-client/src/ComfyApi.ts": {
+            "commit": "5d8a91be74355ca4f8e07b28e79066006ec047de", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "632ea9bcbdadc57ac6b77934d01e2fdda36bf382", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/5d8a91be74355ca4f8e07b28e79066006ec047de/packages/api-client/src/ComfyApi.ts"
+          },
+          "packages/graph-model/src/widgetId.ts": {
+            "commit": "5d8a91be74355ca4f8e07b28e79066006ec047de", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "44814ff072ae86d2a44a942e1b64f49c32f00fc5", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/5d8a91be74355ca4f8e07b28e79066006ec047de/packages/graph-model/src/widgetId.ts"
+          },
+          "src/components/builder/useResolvedSelectedInputs.ts": {
+            "commit": "5d8a91be74355ca4f8e07b28e79066006ec047de", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "11f7cc797a86c721d135b9331ebbb0a0eb3a4501", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/5d8a91be74355ca4f8e07b28e79066006ec047de/src/components/builder/useResolvedSelectedInputs.ts"
+          },
+          "src/composables/useNodeHelpContent.ts": {
+            "commit": "5d8a91be74355ca4f8e07b28e79066006ec047de", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "56faba608c99a7d6b5a42d3c687bc4d635401e9d", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/5d8a91be74355ca4f8e07b28e79066006ec047de/src/composables/useNodeHelpContent.ts"
+          },
+          "src/core/graph/nodeShell/slotLabelReactivity.regression.test.ts": {
+            "commit": "5d8a91be74355ca4f8e07b28e79066006ec047de", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "2964f0a8ca9d6ade548a829488ce457b3c9f5cc2", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/5d8a91be74355ca4f8e07b28e79066006ec047de/src/core/graph/nodeShell/slotLabelReactivity.regression.test.ts"
+          },
+          "src/core/graph/widgets/nodeWidgetValues.ts": {
+            "commit": "5d8a91be74355ca4f8e07b28e79066006ec047de", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "688d906628f6f75ccd87b1278687fdffc7d4cc3a", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/5d8a91be74355ca4f8e07b28e79066006ec047de/src/core/graph/widgets/nodeWidgetValues.ts"
+          },
+          "src/lib/litegraph/src/LGraph.ts": {
+            "commit": "5d8a91be74355ca4f8e07b28e79066006ec047de", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "000e32dca1352d7a1cfc1b5a38d467fdfc7b47c1", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/5d8a91be74355ca4f8e07b28e79066006ec047de/src/lib/litegraph/src/LGraph.ts"
+          },
+          "src/lib/litegraph/src/extensionPersistence.ts": {
+            "commit": "5d8a91be74355ca4f8e07b28e79066006ec047de", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "7596e3527dab53b65d692c90f244446ffe1098e6", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/5d8a91be74355ca4f8e07b28e79066006ec047de/src/lib/litegraph/src/extensionPersistence.ts"
+          },
+          "src/lib/litegraph/src/node/NodeSlot.ts": {
+            "commit": "5d8a91be74355ca4f8e07b28e79066006ec047de", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "894801f25286d3177f8c3e466b0196e13d501b22", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/5d8a91be74355ca4f8e07b28e79066006ec047de/src/lib/litegraph/src/node/NodeSlot.ts"
+          },
+          "src/lib/litegraph/src/subgraph/ExecutableNodeDTO.ts": {
+            "commit": "5d8a91be74355ca4f8e07b28e79066006ec047de", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "eb645d59923a1e0d2c80158850ec5c0b25542551", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/5d8a91be74355ca4f8e07b28e79066006ec047de/src/lib/litegraph/src/subgraph/ExecutableNodeDTO.ts"
+          },
+          "src/lib/litegraph/src/utils/restoredWidgetValue.ts": {
+            "commit": "5d8a91be74355ca4f8e07b28e79066006ec047de", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "57928c14c73e7a821301a3ac83abcb7987b8d291", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/5d8a91be74355ca4f8e07b28e79066006ec047de/src/lib/litegraph/src/utils/restoredWidgetValue.ts"
+          },
+          "src/lib/litegraph/src/widgets/BaseWidget.ts": {
+            "commit": "5d8a91be74355ca4f8e07b28e79066006ec047de", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "e292899cdba96fa1f7c243c2a23561ceb6716ebb", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/5d8a91be74355ca4f8e07b28e79066006ec047de/src/lib/litegraph/src/widgets/BaseWidget.ts"
+          },
+          "src/platform/extensions/services/extensionService.ts": {
+            "commit": "5d8a91be74355ca4f8e07b28e79066006ec047de", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "fcb6b9132fb125dee1aa0485dc50f4873d2895c6", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/5d8a91be74355ca4f8e07b28e79066006ec047de/src/platform/extensions/services/extensionService.ts"
+          },
+          "src/platform/workflow/core/services/presentRootGraph.ts": {
+            "commit": "5d8a91be74355ca4f8e07b28e79066006ec047de", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "4017eb979b337d022889f243d840b991c7f7b3cf", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/5d8a91be74355ca4f8e07b28e79066006ec047de/src/platform/workflow/core/services/presentRootGraph.ts"
+          },
+          "src/scripts/api.ts": {
+            "commit": "5d8a91be74355ca4f8e07b28e79066006ec047de", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "131a5e37e502a7c40a44d094fb7c5534cc006410", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/5d8a91be74355ca4f8e07b28e79066006ec047de/src/scripts/api.ts"
+          },
+          "src/scripts/app.ts": {
+            "commit": "5d8a91be74355ca4f8e07b28e79066006ec047de", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "7c44ccd9efafe219a65557e5a035aafe12779617", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/5d8a91be74355ca4f8e07b28e79066006ec047de/src/scripts/app.ts"
+          },
+          "src/services/litegraphService.ts": {
+            "commit": "5d8a91be74355ca4f8e07b28e79066006ec047de", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "5351d0863c53f533088057bcfc172588defcb9fd", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/5d8a91be74355ca4f8e07b28e79066006ec047de/src/services/litegraphService.ts"
+          },
+          "src/services/nodeHelpService.ts": {
+            "commit": "5d8a91be74355ca4f8e07b28e79066006ec047de", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "5bf129e63abb774fea2baf4b6dd0e17379bbbb18", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/5d8a91be74355ca4f8e07b28e79066006ec047de/src/services/nodeHelpService.ts"
+          },
+          "src/stores/executionStore.ts": {
+            "commit": "5d8a91be74355ca4f8e07b28e79066006ec047de", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "e4ada71e03d95ef178e92f3464d8b6b1bed97e81", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/5d8a91be74355ca4f8e07b28e79066006ec047de/src/stores/executionStore.ts"
+          },
+          "src/utils/executionUtil.ts": {
+            "commit": "5d8a91be74355ca4f8e07b28e79066006ec047de", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "184c262f47182a1ea09c01211fb85e720195d499", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/5d8a91be74355ca4f8e07b28e79066006ec047de/src/utils/executionUtil.ts"
+          },
+          "src/utils/graphTraversalUtil.ts": {
+            "commit": "5d8a91be74355ca4f8e07b28e79066006ec047de", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "e8f8b72aab9f2f4320800f06710ee67140269ab5", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/5d8a91be74355ca4f8e07b28e79066006ec047de/src/utils/graphTraversalUtil.ts"
+          },
+          "src/workbench/utils/nodeHelpUtil.ts": {
+            "commit": "5d8a91be74355ca4f8e07b28e79066006ec047de", "_commit_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "blob": "13fb1ac6f6758e3c49b8ca0c5bab7a5692d3151a", "_blob_note": "Public source or fixture hash; # pragma: allowlist secret",
+            "url": "https://github.com/Comfy-Org/ComfyUI_frontend/blob/5d8a91be74355ca4f8e07b28e79066006ec047de/src/workbench/utils/nodeHelpUtil.ts"
+          }
+        },
+        "absent_sources": []
+      }
+    }
+  ],
+  "contracts": {
+    "prompt_handler_api": "add_on_prompt_handler(handler)",
+    "event_api": "send_sync(event, data, sid)",
+    "extension_api": "app.registerExtension",
+    "client_event_api": "api.addEventListener",
+    "localized_lookup": "/extensions/{module}/docs/{node_id}/{locale}.md",
+    "fallback_lookup": "/extensions/{module}/docs/{node_id}.md",
+    "refresh": [
+      "setDirtyCanvas",
+      "node:slot-label:changed"
+    ],
+    "v0_0_2_stable": false,
+    "loader_precedence": "V1_BEFORE_V3",
+    "decision": "DEFER_PRODUCTION",
+    "expected_node_count": 20,
+    "expected_visible_input_count": 155,
+    "expected_help_count": 10,
+    "source_contracts": {
+      "module_shim_emission": [
+        {
+          "side": "frontend",
+          "path": "build/plugins/comfyAPIPlugin.ts",
+          "needles": [
+            "export const ${name} = window.comfyAPI.${moduleName}.${name};"
+          ],
+          "tiers": [
+            "core_declared_frontend",
+            "independent_frontend_head"
+          ]
+        },
+        {
+          "side": "frontend",
+          "path": "src/scripts/app.ts",
+          "needles": [
+            "export const app = new ComfyApp()"
+          ],
+          "tiers": [
+            "core_declared_frontend",
+            "independent_frontend_head"
+          ]
+        },
+        {
+          "side": "frontend",
+          "path": "src/scripts/api.ts",
+          "needles": [
+            "export const api = new ComfyApi("
+          ],
+          "tiers": [
+            "core_declared_frontend",
+            "independent_frontend_head"
+          ]
+        }
+      ],
+      "custom_event_dispatch": [
+        {
+          "side": "frontend",
+          "path": "packages/api-client/src/ComfyApi.ts",
+          "needles": [
+            "new CustomEvent(type, { detail })"
+          ],
+          "tiers": [
+            "core_declared_frontend",
+            "independent_frontend_head"
+          ]
+        }
+      ],
+      "execution_id_form": [
+        {
+          "side": "frontend",
+          "path": "src/lib/litegraph/src/subgraph/ExecutableNodeDTO.ts",
+          "needles": [
+            "[...this.subgraphNodePath, this.node.id].join(':')"
+          ],
+          "tiers": [
+            "core_declared_frontend",
+            "independent_frontend_head"
+          ]
+        }
+      ],
+      "widget_identity": [
+        {
+          "side": "frontend",
+          "path": "packages/graph-model/src/widgetId.ts",
+          "needles": [
+            "A widget's canonical identity: `graphId:nodeId:name`."
+          ],
+          "tiers": [
+            "core_declared_frontend",
+            "independent_frontend_head"
+          ]
+        }
+      ],
+      "prompt_hook_before_client_id": [
+        {
+          "side": "core",
+          "path": "server.py",
+          "needles": [
+            "json_data = self.trigger_on_prompt(json_data)",
+            "extra_data[\"client_id\"] = json_data[\"client_id\"]"
+          ],
+          "tiers": [
+            "core_declared_frontend",
+            "independent_frontend_head"
+          ]
+        }
+      ],
+      "workflow_identity": [
+        {
+          "side": "core",
+          "path": "comfy_execution/jobs.py",
+          "needles": [
+            "workflow_id = extra_pnginfo.get('workflow', {}).get('id')"
+          ],
+          "tiers": [
+            "core_declared_frontend",
+            "independent_frontend_head"
+          ]
+        }
+      ],
+      "per_workflow_root_graph": [
+        {
+          "side": "frontend",
+          "path": "src/platform/workflow/core/services/presentRootGraph.ts",
+          "needles": [
+            "app.activateRootGraph(graph)"
+          ],
+          "tiers": [
+            "independent_frontend_head"
+          ]
+        }
+      ],
+      "prompt_id_workflow_routing": [
+        {
+          "side": "frontend",
+          "path": "src/stores/executionStore.ts",
+          "needles": [
+            "ownershipByWorkflowId(jobId, workflow, workflowId)"
+          ],
+          "tiers": [
+            "independent_frontend_head"
+          ]
+        }
+      ]
+    }
+  },
+  "historical_fixtures_hash_format": "sha256-crlf-to-lf",
+  "historical_fixtures_sha256": {
+    "advanced_resolution_selector_contract_v1.json": {
+      "sha256": "e972a20fd8c00a88d811b47f727e8f1790da49060360ae2fb9c7dacfa4f930be", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+    },
+    "advanced_resolution_selector_contract_v2.json": {
+      "sha256": "cd2ec31461ae719d217006ac7d800067657e7ad09015e85579b600fb08499cf3", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+    },
+    "advanced_resolution_selector_contract_v3.json": {
+      "sha256": "1fe13b70a340ccc59223f520972566489064f99b053519cd7b6992f3c252f094", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+    },
+    "advanced_resolution_selector_current_stage_v2.json": {
+      "sha256": "c277bbd230dc7e018bc063c6815d0d476a8cd5cf2b8d4a8ad7e0107c5a31f496", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+    },
+    "advanced_resolution_selector_current_stage_v3.json": {
+      "sha256": "f11dc5f4788bca35873cdc72f22466e72011fb334e41cf3dd6399ec99fd7109e", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+    },
+    "advanced_resolution_selector_legacy_migration_v2.json": {
+      "sha256": "549a506a525ef971fad231304f87db2e0f07e596e572120a99775f46c625456c", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+    },
+    "advanced_resolution_selector_mode_migration_v3.json": {
+      "sha256": "f29f9ce670a590aafb1c4e97b739ec2fe6af6e3a6faa95ac76c294ad7333c2c2", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+    },
+    "advanced_resolution_selector_runtime_labels_v1.json": {
+      "sha256": "b69091ad89da3c4124c006ce3747e3c26af88f60e60966d04a7a1c165d2bc8e3", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+    },
+    "advanced_text_filter_operation_contract_v1.json": {
+      "sha256": "ca50e2cb83b201b1b32fab4981de21078ee94238f9ca6d5d0a0f61b53737e99f", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+    },
+    "global_random_seed_contract_v1.json": {
+      "sha256": "bb089a4581461dc7b5f655289598c417d0e98a5fd3026bcbc50775edf47e51d5", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+    },
+    "global_random_seed_host_tiers_v1.json": {
+      "sha256": "78a7266e52b93cebd52cccbfefec2d24ec6c8f173eda6d13becc97b38168445b", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+    },
+    "host_compatibility_matrix_v1.json": {
+      "sha256": "327bcdde164adb3cf04dcfa3916ef156a6bdc4533d811181395efe4c0fd6fb4a", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+    },
+    "legacy_workflows_v1.json": {
+      "sha256": "64cf8945febf42b3cbeea45f450260211d764a9e695c1c410daeb0ae1bff0685", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+    },
+    "node_contracts_v1.json": {
+      "sha256": "ec2a63ae7a77226f7148eff4fff7cfc8ad01f819de3831703ccb64e819c2ab7e", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+    },
+    "node_help_host_contracts_v1.json": {
+      "sha256": "c2508bdb84053f0d4fdc9a4ee74dcdda7bad9cbc9a72a8956aff59ee79e6a5c0", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+    },
+    "split_string_contract_v1.json": {
+      "sha256": "e3d51c97f3f6f6beeab7e9f9b56deaf28918b5629dea99a8acfc088300724a4b", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+    },
+    "v3_migration_contracts_v1.json": {
+      "sha256": "7ec84fa9764e405ecf02964f2e17365c8e4bdcd8090fe3afe54038b51ae991de", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+    },
+    "v3_text_input_workflows_v1.json": {
+      "sha256": "2f7889b041a0ac3573b27e60aaec70e3fe2fe2cd081fc1421155da0136ac922b", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+    }
+  }
+}

@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 
-MATRIX_PATH = Path(__file__).parent / "fixtures/host_compatibility_matrix_v1.json"
+MATRIX_PATH = Path(__file__).parent / "fixtures/host_compatibility_matrix_v2.json"
 
 
 def host_matrix():

@@ -4,6 +4,13 @@ import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const extensionPath = path.join(repoRoot, "web", "global_random_seed.js");
+export const workflowFacadePath = path.join(repoRoot, "tests", "frontend", "support", "workflow_graph_facade.js");
+export const hostMatrix = JSON.parse(await fs.readFile(path.join(repoRoot, "tests", "fixtures", "host_compatibility_matrix_v2.json"), "utf8"));
+
+export async function installWorkflowFacade(page) {
+  await page.addScriptTag({ path: workflowFacadePath });
+}
+
 export async function loadExtension(page, tier, { invokeSetup = true } = {}) {
   const extensionSource = await fs.readFile(extensionPath, "utf8");
   await page.route("https://host.test/**", async (route) => {

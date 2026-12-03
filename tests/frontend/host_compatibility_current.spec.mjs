@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import fs from "node:fs/promises";
 import { loadExtension, eventPayload } from "./seed_host_harness.mjs";
 
-const matrix = JSON.parse(await fs.readFile(new URL("../fixtures/host_compatibility_matrix_v1.json", import.meta.url), "utf8"));
+const matrix = JSON.parse(await fs.readFile(new URL("../fixtures/host_compatibility_matrix_v2.json", import.meta.url), "utf8"));
 
 for (const tier of matrix.tiers) {
   test(`${tier.id}: restored text and numeric state reaches queued values with held registration`, async ({ page }) => {
