@@ -72,12 +72,13 @@ class TP_SaveMask:
     OUTPUT_TOOLTIPS = ("Saved mask tensor passthrough.",)
 
     def save_mask(self, mask, filename_prefix="Mask_Output"):
+        mask_batch = mask.unsqueeze(0) if mask.dim() == 2 else mask
         full_output_folder, filename, counter, subfolder, filename_prefix = \
-            folder_paths.get_save_image_path(filename_prefix, self.output_dir, mask.shape[2], mask.shape[1])
+            folder_paths.get_save_image_path(filename_prefix, self.output_dir, mask_batch.shape[2], mask_batch.shape[1])
         
         results = list()
-        for batch_number, single_mask in enumerate(mask):
-            i = 255. * single_mask.cpu().numpy()
+        for batch_number, single_mask in enumerate(mask_batch):
+            i = 255. * single_mask.detach().to(device="cpu", dtype=torch.float32).numpy()
             img = Image.fromarray(np.clip(i, 0, 255).astype(np.uint8))
             
             file = f"{filename}_{counter:05}_.png"
@@ -134,14 +135,14 @@ class TP_LoadMask:
 
     def load_mask(self, image):
         image_path = folder_paths.get_annotated_filepath(image)
-        i = Image.open(image_path)
-        i = ImageOps.exif_transpose(i)
-        
-        if i.mode != 'L':
-            i = i.convert('L')
+        with Image.open(image_path) as opened_image:
+            i = ImageOps.exif_transpose(opened_image)
             
-        image = np.array(i).astype(np.float32) / 255.0
-        mask = torch.from_numpy(image)
+            if i.mode != 'L':
+                i = i.convert('L')
+                
+            image_array = np.array(i).astype(np.float32) / 255.0
+        mask = torch.from_numpy(image_array)
         mask = mask.unsqueeze(0)
         
         return (mask, )
