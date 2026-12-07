@@ -426,6 +426,25 @@
       "output_node": false,
       "function": "select_resolution",
       "category": "ComfyUI Text Processor/Image"
+    },
+    "TP_Base64ToImage": {
+      "required": [],
+      "optional": [
+        {"name": "base64_text", "type": "STRING", "default": "", "widget": true},
+        {"name": "on_failure", "type": "COMBO", "default": "skip", "widget": true}
+      ],
+      "hidden": [],
+      "outputs": [
+        {"index": 0, "type": "IMAGE", "name": "image"},
+        {"index": 1, "type": "MASK", "name": "mask"},
+        {"index": 2, "type": "INT", "name": "width"},
+        {"index": 3, "type": "INT", "name": "height"},
+        {"index": 4, "type": "BOOLEAN", "name": "loaded"},
+        {"index": 5, "type": "STRING", "name": "status"}
+      ],
+      "output_node": false,
+      "function": "base64_to_image",
+      "category": "ComfyUI Text Processor/Image"
     }
   }
 }

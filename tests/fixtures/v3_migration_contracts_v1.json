@@ -171,6 +171,13 @@
       "prototype_eligible": true,
       "selected_prototype": false,
       "rationale": "The selected dimensions and diagnostics derive from serialized inputs and a local seeded stream without retained instance state."
+    },
+    "TP_Base64ToImage": {
+      "classification": "stateless",
+      "state_seams": ["input_only_image_decode", "optional_console_output"],
+      "prototype_eligible": true,
+      "selected_prototype": false,
+      "rationale": "Decoded outputs derive only from the input text and the failure-mode choice; terminal warnings retain no state."
     }
   }
 }

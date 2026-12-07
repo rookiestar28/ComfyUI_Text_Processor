@@ -136,6 +136,7 @@ resize_image_advanced.py
 global_random_seed.py
 advanced_resolution_selector_core.py
 advanced_resolution_selector.py
+base64_image.py
 ```
 
 ## One-command Full Test Scripts
@@ -205,7 +206,8 @@ python -m py_compile `
   mask_nodes.py `
   Image_concat_advanced.py `
   load_image_batch.py `
-  resize_image_advanced.py
+  resize_image_advanced.py `
+  base64_image.py
 ```
 
 Bash:
@@ -227,7 +229,8 @@ python -m py_compile \
   mask_nodes.py \
   Image_concat_advanced.py \
   load_image_batch.py \
-  resize_image_advanced.py
+  resize_image_advanced.py \
+  base64_image.py
 ```
 
 ### 4. Focused changed-node checks

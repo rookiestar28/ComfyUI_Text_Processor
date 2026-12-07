@@ -77,7 +77,8 @@ conda run -n comfyui python -m py_compile `
   mask_nodes.py `
   Image_concat_advanced.py `
   load_image_batch.py `
-  resize_image_advanced.py
+  resize_image_advanced.py `
+  base64_image.py
 ```
 
 Run focused changed-node assertions.
@@ -130,7 +131,8 @@ python -m py_compile \
   mask_nodes.py \
   Image_concat_advanced.py \
   load_image_batch.py \
-  resize_image_advanced.py
+  resize_image_advanced.py \
+  base64_image.py
 ```
 
 Run focused changed-node assertions with deterministic inputs.

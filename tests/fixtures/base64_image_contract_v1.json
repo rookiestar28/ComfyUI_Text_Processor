@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "provenance": "clean_room_behavioral_reimplementation",
+  "node": {
+    "class_name": "Base64ToImage",
+    "node_id": "TP_Base64ToImage",
+    "display_name": "Base64 to Image",
+    "category": "ComfyUI Text Processor/Image",
+    "function": "base64_to_image",
+    "output_node": false,
+    "description": "Decodes base64 or data-URI image text into IMAGE and MASK outputs with strict validation and size limits. On failure it warns in the terminal and outputs no image or a placeholder, and never stops the workflow.",
+    "search_aliases": [
+      "base64 to image",
+      "decode base64 image",
+      "data uri to image",
+      "load image from base64",
+      "base64 image loader"
+    ],
+    "required_inputs": [],
+    "optional_inputs": [
+      {
+        "name": "base64_text",
+        "type": "STRING",
+        "default": "",
+        "multiline": true,
+        "tooltip": "Base64-encoded image data. An optional leading data:image/...;base64, prefix and ASCII whitespace are accepted. Empty or invalid input does not stop the workflow: it prints a terminal warning and outputs what on_failure selects."
+      },
+      {
+        "name": "on_failure",
+        "type": "COMBO",
+        "options": ["skip", "placeholder"],
+        "default": "skip",
+        "tooltip": "What to output when no image can be decoded. skip: no image, so optional image inputs (such as MiniMax H3 reference images) act as if not connected; nodes that require an image will fail. placeholder: a black 64 x 64 image that any node accepts, but a model treats it as a real image."
+      }
+    ],
+    "outputs": [
+      {
+        "type": "IMAGE",
+        "name": "image",
+        "tooltip": "Decoded image as a single-frame RGB image batch. When nothing was decoded: no image (skip) or a black 64 x 64 placeholder (placeholder)."
+      },
+      {
+        "type": "MASK",
+        "name": "mask",
+        "tooltip": "Mask from the image alpha channel (1 where transparent), all zeros when the image has no alpha. When nothing was decoded: no mask (skip) or zeros (placeholder)."
+      },
+      {
+        "type": "INT",
+        "name": "width",
+        "tooltip": "Width of the decoded image in pixels, after EXIF orientation; 0 (skip) or 64 (placeholder) when nothing was decoded."
+      },
+      {
+        "type": "INT",
+        "name": "height",
+        "tooltip": "Height of the decoded image in pixels, after EXIF orientation; 0 (skip) or 64 (placeholder) when nothing was decoded."
+      },
+      {
+        "type": "BOOLEAN",
+        "name": "loaded",
+        "tooltip": "True when an image was decoded; False otherwise."
+      },
+      {
+        "type": "STRING",
+        "name": "status",
+        "tooltip": "ok, empty, invalid_base64, too_large, invalid_image, pixel_limit or error."
+      }
+    ]
+  },
+  "constants": {
+    "MAX_INPUT_CHARS": 134217728,
+    "MAX_IMAGE_BYTES": 67108864,
+    "MAX_PIXELS": 67108864,
+    "OPEN_FORMATS": ["PNG", "JPEG", "WEBP", "GIF", "BMP", "TIFF"],
+    "ALLOWED_FORMATS": ["PNG", "JPEG", "WEBP", "GIF", "BMP", "TIFF", "MPO"],
+    "PLACEHOLDER_SIZE": 64,
+    "FAILURE_MODES": ["skip", "placeholder"]
+  },
+  "statuses": ["ok", "empty", "invalid_base64", "too_large", "invalid_image", "pixel_limit", "error"],
+  "warnings": {
+    "empty": "[Base64 to Image] base64_text is empty; no image was decoded.",
+    "invalid_base64": "[Base64 to Image] base64_text is not valid base64 image data; no image was decoded.",
+    "too_large": "[Base64 to Image] base64_text exceeds the size limit; no image was decoded.",
+    "invalid_image": "[Base64 to Image] decoded data is not a valid supported image; no image was decoded.",
+    "pixel_limit": "[Base64 to Image] decoded image exceeds the pixel limit; no image was decoded.",
+    "error": "[Base64 to Image] unexpected decode failure; no image was decoded."
+  },
+  "failure_results": {
+    "skip": {"image": null, "mask": null, "width": 0, "height": 0, "loaded": false},
+    "placeholder": {
+      "image_shape": [1, 64, 64, 3],
+      "mask_shape": [1, 64, 64],
+      "value": 0.0,
+      "width": 64,
+      "height": 64,
+      "loaded": false
+    }
+  },
+  "hardening_rules": {
+    "strict_base64_alphabet": "test_decode_rejects_inserted_garbage",
+    "data_uri_prefix_at_start_only": "test_decode_prefix_grammar",
+    "bounded_text_bytes_and_pixels": "test_decode_bounds",
+    "pixel_cap_independent_of_pillow_global": "test_decode_header_bomb_with_global_disabled",
+    "decoder_allow_list": "test_decode_refuses_exotic_formats",
+    "alpha_channel_mask": "test_decode_alpha_masks",
+    "exif_orientation": "test_decode_exif_orientation",
+    "content_free_warnings": "test_warnings_are_static_and_content_free",
+    "normal_caching_no_validation_hook": "test_node_defines_no_cache_or_validation_hooks",
+    "no_pass_through_or_resize_inputs": "test_decode_schema_exact",
+    "never_stops_the_workflow": "test_decode_never_raises"
+  },
+  "behavior_vectors": [
+    "plain_png", "data_uri", "prefix_case", "mime_wrapping", "missing_padding",
+    "rgba_alpha", "palette_transparency", "la_alpha", "exif_rotate", "animated_gif_first_frame",
+    "mpo_primary", "cmyk_jpeg", "other_formats", "png_16bit", "tiff_16bit",
+    "png_16bit_transparency", "tiff_32bit_and_float_refused", "empty_variants",
+    "bad_character", "bad_length", "url_safe", "excess_padding", "padding_mismatch",
+    "non_image_data_uri", "malformed_prefix", "marker_mid_string", "non_image_bytes",
+    "exotic_formats", "truncated_image", "input_cap", "decoded_cap_boundary",
+    "pixel_cap_boundary", "header_bomb", "pillow_odd_exceptions", "pillow_memory_error",
+    "unexpected_failure", "on_failure_absent", "on_failure_unknown", "success_ignores_mode",
+    "canary"
+  ]
+}

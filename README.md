@@ -1,6 +1,6 @@
 # ComfyUI Text Processor
 
-An advanced automation toolkit with 20 production nodes for text processing, reusable storage, dynamic prompts, seed orchestration, image and mask workflows, composition, and export.
+An advanced automation toolkit with 21 production nodes for text processing, reusable storage, dynamic prompts, seed orchestration, image and mask workflows, composition, and export.
 
 ![Workflow Demo](./examples/advanced_text_filter.png)
 
@@ -189,7 +189,7 @@ If you prefer terminal commands or don't use the Manager:
 * **Validated Desktop floor:** Desktop 0.9.4 with Core 0.22.3 and Frontend 1.43.18 is the oldest host combination covered by the compatibility contract.
 * **Compatibility evidence:** Core 0.29.0 / Frontend 1.49.1 is a historical contract snapshot. Offline source-derived regressions now distinguish the Desktop floor, Core 0.47.0 with its declared Frontend 1.60.3, and independent Frontend 1.61.11 sources observed on 2026-12-03, including the separate graph that Frontend 1.61 keeps for each open workflow. The 2026-10-29 observations (Core 0.43.0, Frontends 1.57.6 and 1.60.0) remain as historical fixtures. The Core and independent Frontend checkouts include commits after their version tags. These tests exercise local facades and the node pack; they do not certify execution on those host builds or change the minimum supported version.
 * **Node API posture:** Production nodes remain on V1 for compatibility. V3 migration is intentionally deferred until ComfyUI publishes a stable node API newer than the experimental `v0_0_2` contract.
-* **In-app guidance:** All 155 visible node inputs provide host tooltips, and 10 complex nodes also provide fallback Markdown help in ComfyUI's node-help surface.
+* **In-app guidance:** All 157 visible node inputs provide host tooltips, and 10 complex nodes also provide fallback Markdown help in ComfyUI's node-help surface.
 
 ---
 
@@ -614,6 +614,17 @@ Image and mask IO utilities for workflows that need to load batch images or pers
 * **Save Mask:** Writes masks to the ComfyUI output directory as PNG files, reports them to the ComfyUI preview UI, and returns the original `MASK` unchanged for downstream chaining.
 * **Load Mask:** Loads supported image files from the ComfyUI input directory and converts them to `MASK`.
 * **ComfyUI Integration:** Uses ComfyUI input/output path helpers when available.
+
+### Base64 to Image
+
+Decodes base64 image text, with or without a `data:image/...;base64,` prefix, into `image`, `mask`, `width`, `height`, `loaded`, and `status` outputs. Registered as `TP_Base64ToImage`.
+
+* **Strict input:** Only the standard base64 alphabet is accepted; ASCII whitespace and line breaks are ignored and missing padding is restored. Any other character, URL-safe text, or a malformed prefix is rejected instead of being silently dropped.
+* **Bounded decoding:** Input text, decoded bytes, and image pixels are capped (128 MiB of text, 64 MiB of image data, 8192 x 8192 pixels). The pixel cap is checked from the image header and holds even if another node disables Pillow's own limit.
+* **Formats:** PNG, JPEG (including multi-picture JPEG, primary image only), WebP, GIF (first frame), BMP, and TIFF. EXIF orientation is applied, 16-bit images are normalized, and 32-bit integer or float images are refused.
+* **Mask:** Built from the alpha channel or palette transparency, `1` where transparent; all zeros when the image has no alpha.
+* **Never stops the workflow:** Empty or invalid input prints one warning in the terminal and returns `loaded = False` with a `status` code (`empty`, `invalid_base64`, `too_large`, `invalid_image`, `pixel_limit`, or `error`). The warning never contains the input text.
+* **`on_failure`:** `skip` (default) outputs no image and no mask, with `width` and `height` 0. Optional image inputs, such as the MiniMax H3 reference images, then behave as if nothing were connected, so a failed decode does not influence generation; nodes that require an image will report a missing input. `placeholder` outputs a black 64 x 64 image and an empty mask that every node accepts, but a model treats the placeholder as a real image.
 
 ### Image Concat Advanced
 

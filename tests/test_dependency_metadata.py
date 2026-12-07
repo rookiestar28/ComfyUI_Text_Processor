@@ -178,6 +178,7 @@ class DependencyMetadataTests(unittest.TestCase):
             "advanced_resolution_selector.py",
             "advanced_resolution_selector_core.py",
             "split_string.py",
+            "base64_image.py",
             "web/advanced_resolution_selector.js",
             "web/global_random_seed.js",
             "pyproject.toml",

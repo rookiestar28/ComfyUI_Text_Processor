@@ -27,6 +27,7 @@ EXPECTED_NODE_IDS = {
     "Global_RandomSeed",
     "TP_AdvancedResolutionSelector",
     "TP_SplitString",
+    "TP_Base64ToImage",
 }
 
 
@@ -86,6 +87,8 @@ class NodeRegistrationTests(unittest.TestCase):
                 module.NODE_DISPLAY_NAME_MAPPINGS["TP_AdvancedResolutionSelector"],
             )
             self.assertEqual("Split String", module.NODE_DISPLAY_NAME_MAPPINGS["TP_SplitString"])
+            self.assertEqual("Base64 to Image", module.NODE_DISPLAY_NAME_MAPPINGS["TP_Base64ToImage"])
+            self.assertNotIn("Base64ToImage", module.NODE_CLASS_MAPPINGS)
             self.assertNotIn("SplitString", module.NODE_CLASS_MAPPINGS)
             self.assertNotIn("SplitStringByDelimiter", module.NODE_CLASS_MAPPINGS)
             external_class = object()
