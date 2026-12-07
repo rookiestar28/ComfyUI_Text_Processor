@@ -14,7 +14,7 @@ from unittest import mock
 
 import numpy as np
 import torch
-from PIL import Image, ImageFile
+from PIL import Image, ImageFile, PngImagePlugin
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,6 +42,22 @@ def _image_bytes(image, fmt, **save_kwargs):
     buffer = io.BytesIO()
     image.save(buffer, fmt, **save_kwargs)
     return buffer.getvalue()
+
+
+def _png_needing_padding(image):
+    """PNG bytes whose base64 form needs padding with any Pillow/zlib build.
+
+    The encoded PNG length depends on the encoder build: a length divisible by 3 has no
+    base64 padding, which silently voids the padding vectors. Each extra tEXt character
+    adds exactly one byte, so one of three lengths is never a multiple of 3.
+    """
+    for extra in range(3):
+        info = PngImagePlugin.PngInfo()
+        info.add_text("pad", "x" * extra)
+        raw = _image_bytes(image, "PNG", pnginfo=info)
+        if len(raw) % 3:
+            return raw
+    raise AssertionError("no PNG length needing base64 padding")
 
 
 def _png_header_only(width, height):
@@ -210,7 +226,7 @@ class Base64ImageDecodeTests(_NodeCase):
     def test_plain_png_and_text_forms(self):
         image = Image.new("RGB", (3, 2), (10, 20, 30))
         image.putpixel((2, 1), (255, 0, 128))
-        text = self.png(image)
+        text = _encode(_png_needing_padding(image))
         reference = self.decode_ok(text)
         out_image, out_mask, width, height, _, _ = reference
         self.assertEqual((3, 2), (width, height))
@@ -351,7 +367,20 @@ class Base64ImageDecodeTests(_NodeCase):
 class Base64ImageFailureTests(_NodeCase):
     def setUp(self):
         super().setUp()
-        self.valid = _encode(_image_bytes(Image.new("RGB", (3, 2), (1, 2, 3)), "PNG"))
+        self.valid = _encode(_png_needing_padding(Image.new("RGB", (3, 2), (1, 2, 3))))
+
+    def test_padding_fixture_is_independent_of_the_png_encoder(self):
+        # Plain PNG lengths vary by encoder build; include images whose plain length is a
+        # multiple of 3 (no padding), the case a Linux CI build produced for the 3 x 2 PNG.
+        residues = set()
+        for width in range(1, 25):
+            image = Image.new("RGB", (width, 2), (width, 2, 3))
+            residues.add(len(_image_bytes(image, "PNG")) % 3)
+            raw = _png_needing_padding(image)
+            self.assertNotEqual(0, len(raw) % 3, width)
+            with Image.open(io.BytesIO(raw)) as reopened:
+                self.assertEqual(image.tobytes(), reopened.convert("RGB").tobytes())
+        self.assertIn(0, residues, "the sweep must include a plain PNG that needs no padding")
 
     def test_empty_variants(self):
         for value in ("", "   \r\n\t", "data:image/png;base64,", "data:image/png;base64,  \n", None, 7, b"QUJD"):
