@@ -78,6 +78,9 @@ conda run -n comfyui python -m py_compile `
   Image_concat_advanced.py `
   load_image_batch.py `
   resize_image_advanced.py `
+  global_random_seed.py `
+  advanced_resolution_selector_core.py `
+  advanced_resolution_selector.py `
   base64_image.py
 ```
 
@@ -132,6 +135,9 @@ python -m py_compile \
   Image_concat_advanced.py \
   load_image_batch.py \
   resize_image_advanced.py \
+  global_random_seed.py \
+  advanced_resolution_selector_core.py \
+  advanced_resolution_selector.py \
   base64_image.py
 ```
 

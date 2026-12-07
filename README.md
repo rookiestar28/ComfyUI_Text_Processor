@@ -10,6 +10,23 @@ An advanced automation toolkit with 21 production nodes for text processing, reu
 
 <details>
 
+<summary><strong>Base64 image decoding added</strong></summary>
+
+- Added `Base64 to Image`, which decodes base64 or `data:image/...;base64,` text
+  into image and mask outputs with strict input checks, size and pixel limits,
+  EXIF orientation, alpha masks, and 16-bit image support.
+- Empty or invalid input never stops the workflow: the node prints one terminal
+  warning and, by default, outputs no image, so optional image inputs such as
+  MiniMax H3 reference images behave as if nothing were connected. The
+  `on_failure` option can output a black placeholder image instead.
+- Host tooltips now cover all 157 visible inputs across 21 nodes.
+- Fixed Registry publishing by restoring a publishing-tool dependency version
+  compatible with comfy-cli, and updated a CI dependency.
+
+</details>
+
+<details>
+
 <summary><strong>Workflow tabs, wildcard safety, and community fixes</strong></summary>
 
 - `Global Random Seed` readback now updates widgets only in the workflow tab that
