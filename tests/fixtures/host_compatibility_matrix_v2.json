@@ -788,16 +788,19 @@
       "sha256": "64cf8945febf42b3cbeea45f450260211d764a9e695c1c410daeb0ae1bff0685", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
     },
     "node_contracts_v1.json": {
-      "sha256": "ec2a63ae7a77226f7148eff4fff7cfc8ad01f819de3831703ccb64e819c2ab7e", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+      "sha256": "2277d36ed34b96416ee617143297a2ea883c320699249cb2147ba9c40db1fdcc", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
     },
     "node_help_host_contracts_v1.json": {
-      "sha256": "c2508bdb84053f0d4fdc9a4ee74dcdda7bad9cbc9a72a8956aff59ee79e6a5c0", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+      "sha256": "a10135c916951a67253db77d2f5625072439a45126162e071b2eedbbfdd9420e", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+    },
+    "base64_image_contract_v1.json": {
+      "sha256": "bce554d5ae91a91601f523ef19dfc3a1163067db35d34c1c5da3e8fa8cf61193", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
     },
     "split_string_contract_v1.json": {
       "sha256": "e3d51c97f3f6f6beeab7e9f9b56deaf28918b5629dea99a8acfc088300724a4b", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
     },
     "v3_migration_contracts_v1.json": {
-      "sha256": "7ec84fa9764e405ecf02964f2e17365c8e4bdcd8090fe3afe54038b51ae991de", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+      "sha256": "d6e63f7cc89b7fc802249da62116c351fa36366418e7de4b02c7a525f6d63e66", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
     },
     "v3_text_input_workflows_v1.json": {
       "sha256": "2f7889b041a0ac3573b27e60aaec70e3fe2fe2cd081fc1421155da0136ac922b", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
