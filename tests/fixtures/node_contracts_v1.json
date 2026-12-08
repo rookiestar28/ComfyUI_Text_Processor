@@ -370,7 +370,8 @@
         {"name": "device", "type": "COMBO", "default": null, "widget": true}
       ],
       "optional": [
-        {"name": "mask", "type": "MASK", "default": null, "widget": false}
+        {"name": "mask", "type": "MASK", "default": null, "widget": false},
+        {"name": "on_empty_image", "type": "COMBO", "default": "skip", "widget": true}
       ],
       "hidden": [],
       "outputs": [

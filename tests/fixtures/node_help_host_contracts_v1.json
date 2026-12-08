@@ -2,7 +2,7 @@
   "schema_version": 1,
   "web_directory": "./web",
   "expected_node_count": 21,
-  "expected_visible_input_count": 157,
+  "expected_visible_input_count": 158,
   "excluded_hidden_inputs": {
     "AdvancedImageSaver": ["prompt", "extra_pnginfo"]
   },

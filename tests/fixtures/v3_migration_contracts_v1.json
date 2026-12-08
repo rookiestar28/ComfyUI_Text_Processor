@@ -153,10 +153,10 @@
     },
     "ResizeImageAdvanced": {
       "classification": "stateless",
-      "state_seams": ["input_only_tensor_transform"],
+      "state_seams": ["input_only_tensor_transform", "optional_console_output"],
       "prototype_eligible": true,
       "selected_prototype": false,
-      "rationale": "Resizing and mask transformation are derived from input tensors and constants."
+      "rationale": "Resizing and mask transformation are derived from input tensors and constants; an empty-input warning retains no state."
     },
     "Global_RandomSeed": {
       "classification": "external_stateful",

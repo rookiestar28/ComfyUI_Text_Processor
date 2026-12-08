@@ -1,3 +1,4 @@
+import logging
 import math
 import re
 
@@ -7,8 +8,11 @@ import torch.nn.functional as F
 from PIL import Image
 
 
+logger = logging.getLogger(__name__)
+
 MAX_RESIZE_DIMENSION = 16384
 MAX_RESIZE_PIXELS = 134_217_728
+EMPTY_IMAGE_WARNING = "[Resize Image Advanced] image input is empty; resize skipped and no image was output."
 
 
 ASPECT_RATIO_PRESETS = {
@@ -535,6 +539,17 @@ class ResizeImageAdvanced:
                     "MASK",
                     {"tooltip": "Optional mask transformed with the same geometry as the image."},
                 ),
+                "on_empty_image": (
+                    ["skip", "error"],
+                    {
+                        "default": "skip",
+                        "tooltip": (
+                            "What to do when the image input is empty (no image from upstream, for example "
+                            "Base64 to Image set to skip). skip: output no image, no mask and 0 x 0 with a "
+                            "terminal warning, without stopping the workflow. error: stop with an error."
+                        ),
+                    },
+                ),
             },
         }
 
@@ -542,13 +557,16 @@ class ResizeImageAdvanced:
     RETURN_NAMES = ("image", "width", "height", "mask")
     FUNCTION = "resize"
     CATEGORY = "ComfyUI Text Processor/Image"
-    DESCRIPTION = "Resizes image batches with KJ-style resize modes plus aspect-ratio target calculation and mask alignment."
+    DESCRIPTION = (
+        "Resizes image batches with KJ-style resize modes plus aspect-ratio target calculation and mask alignment."
+        " An empty image input can be skipped instead of stopping the workflow."
+    )
     SEARCH_ALIASES = ["resize image", "image scale", "aspect ratio resize", "letterbox", "image pad"]
     OUTPUT_TOOLTIPS = (
-        "Resized image batch.",
-        "Final output width.",
-        "Final output height.",
-        "Mask aligned to the resized image, or an empty mask when no mask is supplied.",
+        "Resized image batch, or no image when the input was empty and on_empty_image is skip.",
+        "Final output width; 0 when the resize was skipped.",
+        "Final output height; 0 when the resize was skipped.",
+        "Mask aligned to the resized image, an empty mask when no mask is supplied, or no mask when the resize was skipped.",
     )
 
     def resize(
@@ -569,7 +587,18 @@ class ResizeImageAdvanced:
         round_to_multiple,
         device,
         mask=None,
+        on_empty_image="skip",
     ):
+        # Guard: this must stay the first statement and must test `image is None` only.
+        # Core passes an upstream None (for example Base64 to Image set to skip) straight into
+        # this input; any earlier validation of the other inputs would stop the prompt again.
+        # Widening the test to malformed tensors would hide upstream bugs, and returning an
+        # ExecutionBlocker or a placeholder image would block or condition consumers that
+        # already skip None. The keyword default must equal the widget default, because
+        # API-format prompts saved before this input existed do not carry it.
+        if image is None and isinstance(on_empty_image, str) and on_empty_image == "skip":
+            logger.warning(EMPTY_IMAGE_WARNING)
+            return (None, 0, 0, None)
         batch, src_h, src_w, channels = _validate_image(image)
         original_device = image.device
         image = image.clamp(0.0, 1.0)
