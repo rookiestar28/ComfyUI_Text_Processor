@@ -10,6 +10,25 @@ An advanced automation toolkit with 22 production nodes for text processing, reu
 
 <details>
 
+<summary><strong>MiniMax H3 Resolution Selector added</strong></summary>
+
+- Added `MiniMax H3 Resolution Selector`, which turns a Core `Resolution Selector`
+  aspect preset into the MiniMax H3 video canvas (768-pixel short edge, at most
+  1008 tokens per frame) and a first-stage size for two-pass latent upscaling.
+- The first stage always reaches the final size with the same factor on both axes,
+  so the latent upscale does not distort the picture. Choose it by
+  `scale by multiplier`, `target dimensions` or `megapixels`, or use `single pass`;
+  `factor_policy` can limit the choice to the factors a 3D latent upscaler was
+  trained on.
+- Outputs include the upscale factor, the first-stage scale for low-resolution
+  scale inputs, tokens per frame and a one-line summary. An experimental
+  `token_cap` canvas uses the largest same-aspect size within the token limit.
+- Host tooltips now cover all 166 visible inputs across 22 nodes.
+
+</details>
+
+<details>
+
 <summary><strong>Resize Image Advanced accepts an empty image</strong></summary>
 
 - `Resize Image Advanced` has a new `on_empty_image` option. With the default
