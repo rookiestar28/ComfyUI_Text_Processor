@@ -137,6 +137,7 @@ global_random_seed.py
 advanced_resolution_selector_core.py
 advanced_resolution_selector.py
 base64_image.py
+h3_resolution_selector.py
 ```
 
 ## One-command Full Test Scripts
@@ -210,7 +211,8 @@ python -m py_compile `
   global_random_seed.py `
   advanced_resolution_selector_core.py `
   advanced_resolution_selector.py `
-  base64_image.py
+  base64_image.py `
+  h3_resolution_selector.py
 ```
 
 Bash:
@@ -236,7 +238,8 @@ python -m py_compile \
   global_random_seed.py \
   advanced_resolution_selector_core.py \
   advanced_resolution_selector.py \
-  base64_image.py
+  base64_image.py \
+  h3_resolution_selector.py
 ```
 
 ### 4. Focused changed-node checks

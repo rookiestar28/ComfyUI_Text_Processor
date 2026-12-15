@@ -81,7 +81,8 @@ conda run -n comfyui python -m py_compile `
   global_random_seed.py `
   advanced_resolution_selector_core.py `
   advanced_resolution_selector.py `
-  base64_image.py
+  base64_image.py `
+  h3_resolution_selector.py
 ```
 
 Run focused changed-node assertions.
@@ -138,7 +139,8 @@ python -m py_compile \
   global_random_seed.py \
   advanced_resolution_selector_core.py \
   advanced_resolution_selector.py \
-  base64_image.py
+  base64_image.py \
+  h3_resolution_selector.py
 ```
 
 Run focused changed-node assertions with deterministic inputs.

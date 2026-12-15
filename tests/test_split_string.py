@@ -166,8 +166,8 @@ class SplitStringContractTests(unittest.TestCase):
 
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         for required in (
-            "21 production nodes",
-            "158 visible node inputs",
+            "22 production nodes",
+            "166 visible node inputs",
             "### Split String",
             "`left`",
             "`right`",

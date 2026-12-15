@@ -1,6 +1,6 @@
 # ComfyUI Text Processor
 
-An advanced automation toolkit with 21 production nodes for text processing, reusable storage, dynamic prompts, seed orchestration, image and mask workflows, composition, and export.
+An advanced automation toolkit with 22 production nodes for text processing, reusable storage, dynamic prompts, seed orchestration, image and mask workflows, composition, and export.
 
 ![Workflow Demo](./examples/advanced_text_filter.png)
 
@@ -220,7 +220,7 @@ If you prefer terminal commands or don't use the Manager:
 * **Validated Desktop floor:** Desktop 0.9.4 with Core 0.22.3 and Frontend 1.43.18 is the oldest host combination covered by the compatibility contract.
 * **Compatibility evidence:** Core 0.29.0 / Frontend 1.49.1 is a historical contract snapshot. Offline source-derived regressions now distinguish the Desktop floor, Core 0.47.0 with its declared Frontend 1.60.3, and independent Frontend 1.61.11 sources observed on 2026-12-03, including the separate graph that Frontend 1.61 keeps for each open workflow. The 2026-10-29 observations (Core 0.43.0, Frontends 1.57.6 and 1.60.0) remain as historical fixtures. The Core and independent Frontend checkouts include commits after their version tags. These tests exercise local facades and the node pack; they do not certify execution on those host builds or change the minimum supported version.
 * **Node API posture:** Production nodes remain on V1 for compatibility. V3 migration is intentionally deferred until ComfyUI publishes a stable node API newer than the experimental `v0_0_2` contract.
-* **In-app guidance:** All 158 visible node inputs provide host tooltips, and 10 complex nodes also provide fallback Markdown help in ComfyUI's node-help surface.
+* **In-app guidance:** All 166 visible node inputs provide host tooltips, and 10 complex nodes also provide fallback Markdown help in ComfyUI's node-help surface.
 
 ---
 
@@ -574,6 +574,19 @@ or ratio after multiple alignment.
 
 See the [Advanced Resolution Selector in-app help](./web/docs/TP_AdvancedResolutionSelector.md)
 for the compact input and behavior reference.
+
+### MiniMax H3 Resolution Selector
+
+Selects a MiniMax H3 video canvas for a Core `Resolution Selector` aspect preset, and an equal-factor first-stage size for two-pass latent upscaling. Registered as `TP_H3ResolutionSelector`. The node only does arithmetic: it returns sizes and a summary, never an `IMAGE` or `LATENT`.
+
+* **Inputs:** `aspect_ratio` (Core's eight preset labels, default `16:9 (Widescreen)`), `final_canvas`, `stage1_mode`, `scale_by`, `target_width`, `target_height`, `stage1_megapixels`, and the advanced `factor_policy`.
+* **Final canvas:** `native` (default) is the MiniMax H3 canvas: a 768-pixel short edge and at most 1008 tokens per frame, sides multiples of 32, for example `1344 x 768` for 16:9 and `768 x 1024` for 3:4. `token_cap` (experimental) is the largest canvas with the same aspect and at most 1008 tokens per frame; it differs from `native` only for 1:1 (`992 x 992`), 3:4 (`864 x 1152`) and 4:3 (`1152 x 864`).
+* **Stage-1 size:** The first stage is chosen from the sizes on the 32-pixel grid that reach the final size with the same factor (1.1 to 4.0) on both axes, so a latent upscale does not distort the picture. `scale by multiplier` picks the factor nearest `scale_by`, `target dimensions` the size nearest `target_width` x `target_height`, `megapixels` the area nearest `stage1_megapixels` (1 MP = 1024 x 1024 pixels), and `single pass` returns the final size as stage 1. Each mode reads only its own input; the others are ignored. `scale_by` and `stage1_megapixels` are rounded to their 0.01 step first, and ties go to the smaller factor.
+* **`factor_policy`:** `3d_trained` limits the choice to the factors 2, 2.25, 2.5 and 4, the ones a 3D latent upscaler was trained on. When a canvas has none (21:9 and the 1:1 `token_cap` canvas), the nearest factor of any kind is used and `info` says so.
+* **Outputs:** `width`, `height`, `stage1_width`, `stage1_height`, `upscale_factor` (final divided by stage 1), `stage1_scale` (stage 1 divided by final), `tokens_per_frame` and `info`.
+* **Wiring:** Link `width` and `height` to the MiniMax H3 nodes or to a latent upscaler's target dimensions, `upscale_factor` to a scale-by input, `stage1_scale` to a low-resolution scale input, and `stage1_width` and `stage1_height` to the first-pass latent.
+* **Example:** 3:4, `native`, `scale by multiplier` 1.33 gives a `768 x 1024` final size and a `576 x 768` first stage (x1.3333).
+* **Errors:** An invalid value stops with a short static message; the node never reads files or the network.
 
 ### Advanced Image Saver
 

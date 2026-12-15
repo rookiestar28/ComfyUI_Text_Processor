@@ -446,6 +446,33 @@
       "output_node": false,
       "function": "base64_to_image",
       "category": "ComfyUI Text Processor/Image"
+    },
+    "TP_H3ResolutionSelector": {
+      "required": [
+        {"name": "aspect_ratio", "type": "COMBO", "default": "16:9 (Widescreen)", "widget": true},
+        {"name": "final_canvas", "type": "COMBO", "default": "native", "widget": true},
+        {"name": "stage1_mode", "type": "COMBO", "default": "scale by multiplier", "widget": true},
+        {"name": "scale_by", "type": "FLOAT", "default": 1.5, "widget": true},
+        {"name": "target_width", "type": "INT", "default": 896, "widget": true},
+        {"name": "target_height", "type": "INT", "default": 512, "widget": true},
+        {"name": "stage1_megapixels", "type": "FLOAT", "default": 0.45, "widget": true},
+        {"name": "factor_policy", "type": "COMBO", "default": "any", "widget": true}
+      ],
+      "optional": [],
+      "hidden": [],
+      "outputs": [
+        {"index": 0, "type": "INT", "name": "width"},
+        {"index": 1, "type": "INT", "name": "height"},
+        {"index": 2, "type": "INT", "name": "stage1_width"},
+        {"index": 3, "type": "INT", "name": "stage1_height"},
+        {"index": 4, "type": "FLOAT", "name": "upscale_factor"},
+        {"index": 5, "type": "FLOAT", "name": "stage1_scale"},
+        {"index": 6, "type": "INT", "name": "tokens_per_frame"},
+        {"index": 7, "type": "STRING", "name": "info"}
+      ],
+      "output_node": false,
+      "function": "select_h3_resolution",
+      "category": "ComfyUI Text Processor/Image"
     }
   }
 }

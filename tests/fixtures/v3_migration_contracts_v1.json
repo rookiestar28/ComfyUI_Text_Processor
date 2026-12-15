@@ -178,6 +178,13 @@
       "prototype_eligible": true,
       "selected_prototype": false,
       "rationale": "Decoded outputs derive only from the input text and the failure-mode choice; terminal warnings retain no state."
+    },
+    "TP_H3ResolutionSelector": {
+      "classification": "stateless",
+      "state_seams": ["input_only_h3_resolution"],
+      "prototype_eligible": true,
+      "selected_prototype": false,
+      "rationale": "The final and stage-1 sizes and the diagnostics derive only from the serialized widget values, without retained state, I/O or a frontend extension."
     }
   }
 }
