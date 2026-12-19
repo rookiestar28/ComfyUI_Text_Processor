@@ -99,6 +99,7 @@ _ALLOWED_NODE_TYPES = frozenset(
         ast.UnaryOp,
         ast.BoolOp,
         ast.Compare,
+        ast.IfExp,
         ast.Call,
         ast.Add,
         ast.Sub,
@@ -253,6 +254,14 @@ def _interpret_node(
                 return False
             left = right
         return True
+    if isinstance(node, ast.IfExp):
+        # Interpret only the branch the condition selects. Interpreting both first turns guards
+        # such as "b // a if a != 0 else 0" into the fallback result. Keep truthiness (not
+        # "is True"): it matches not/and/or and runs only built-in bool() on the scalar types
+        # admitted above. Both branches are still policy-checked in _validate_expression.
+        if _interpret_node(node.test, names, functions):
+            return _guard_intermediate(_interpret_node(node.body, names, functions))
+        return _guard_intermediate(_interpret_node(node.orelse, names, functions))
     if isinstance(node, ast.Call):
         # SECURITY: only direct bare-name calls resolved from the immutable owned map.
         if not isinstance(node.func, ast.Name) or node.func.id not in functions:

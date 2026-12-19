@@ -422,7 +422,8 @@ Perform mathematical calculations or string manipulations without writing comple
 
 * **3 Variants:** Dedicated nodes for `Integers`, `Floats`, and `Strings`.
 * **Variables:** Supports inputs `a`, `b`, and `c`. You can use them in your expression (e.g., `(a + b) * 2` or `a + " " + b`).
-* **Allowlisted operations:** Numeric variants support arithmetic, comparisons, boolean logic, and `int`, `float`, or `str` conversion. The string variant supports concatenation, repetition, comparisons, boolean logic, `len`, and `str`.
+* **Allowlisted operations:** Numeric variants support arithmetic, comparisons, boolean logic, conditional expressions, and `int`, `float`, or `str` conversion. The string variant supports concatenation, repetition, comparisons, boolean logic, conditional expressions, `len`, and `str`.
+* **Conditional expressions:** `x if condition else y` works in all three variants (for example `a if a > b else b`). Only the selected branch is evaluated, so `b // a if a != 0 else 0` returns `0` instead of failing when `a` is `0`.
 * **Safe execution:** Exactly one bounded expression is interpreted by the package's own AST allowlist. Imports, attributes, subscripts, comprehensions, arbitrary calls, and dynamic Python execution are rejected.
 * **Console Logging:** Optional toggle to print results to the console for debugging.
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 import builtins
 import contextlib
 import importlib.util
@@ -104,6 +105,133 @@ class SimpleEvalBehaviorTests(unittest.TestCase):
             ("leftright",),
         )
 
+    def test_conditional_expression_selects_branch_in_all_nodes(self) -> None:
+        self.assert_silent_result(
+            lambda: self.ints.evaluate("a if a > b else b", "False", 5, 3, 0),
+            (5, 5.0, "5"),
+        )
+        self.assert_silent_result(
+            lambda: self.ints.evaluate("a if a > b else b", "False", 1, 2, 0),
+            (2, 2.0, "2"),
+        )
+        self.assert_silent_result(
+            lambda: self.floats.evaluate("a if a > b else b", "False", 1.5, 2.5, 0.0),
+            (2, 2.5, "2.5"),
+        )
+        self.assert_silent_result(
+            lambda: self.strings.evaluate("a if len(a) > len(b) else b", "False", "abc", "de", ""),
+            ("abc",),
+        )
+        self.assert_silent_result(
+            lambda: self.strings.evaluate("'yes' if a == b else 'no'", "False", "x", "y", ""),
+            ("no",),
+        )
+
+    def test_conditional_expression_precedence_and_chaining(self) -> None:
+        self.assert_silent_result(
+            lambda: self.ints.evaluate("a if a > b else b + 100", "False", 1, 2, 0),
+            (102, 102.0, "102"),
+        )
+        self.assert_silent_result(
+            lambda: self.ints.evaluate("a if a > b else b + 100", "False", 5, 3, 0),
+            (5, 5.0, "5"),
+        )
+        chained = "-1 if a < 0 else 0 if a == 0 else 1"
+        for value, expected in ((-4, -1), (0, 0), (9, 1)):
+            with self.subTest(a=value):
+                self.assert_silent_result(
+                    lambda value=value: self.ints.evaluate(chained, "False", value),
+                    (expected, float(expected), str(expected)),
+                )
+        nested = "(a if a > 0 else -a) if b else 0"
+        self.assert_silent_result(
+            lambda: self.ints.evaluate(nested, "False", -4, 1, 0),
+            (4, 4.0, "4"),
+        )
+        self.assert_silent_result(
+            lambda: self.ints.evaluate(nested, "False", -4, 0, 0),
+            (0, 0.0, "0"),
+        )
+
+    def test_conditional_expression_uses_truthiness(self) -> None:
+        self.assert_silent_result(
+            lambda: self.ints.evaluate("10 if a else 20", "False", 0),
+            (20, 20.0, "20"),
+        )
+        self.assert_silent_result(
+            lambda: self.ints.evaluate("10 if a else 20", "False", 2),
+            (10, 10.0, "10"),
+        )
+        self.assert_silent_result(
+            lambda: self.strings.evaluate("a if a else 'empty'", "False", "", "", ""),
+            ("empty",),
+        )
+        self.assert_silent_result(
+            lambda: self.ints.evaluate("1 if None else 2", "False"),
+            (2, 2.0, "2"),
+        )
+        self.assert_silent_result(
+            lambda: self.floats.evaluate("1 if a else 2", "False", 0.0),
+            (2, 2.0, "2"),
+        )
+
+    def test_conditional_expression_evaluates_only_selected_branch(self) -> None:
+        self.assert_silent_result(
+            lambda: self.ints.evaluate("b // a if a != 0 else 0", "False", 0, 7, 0),
+            (0, 0.0, "0"),
+        )
+        self.assert_silent_result(
+            lambda: self.ints.evaluate("2 ** 1001 if False else 1", "False"),
+            (1, 1.0, "1"),
+        )
+        self.assert_silent_result(
+            lambda: self.strings.evaluate("a * 100001 if False else 'ok'", "False", "x", "", ""),
+            ("ok",),
+        )
+        self.assert_silent_result(
+            lambda: self.ints.evaluate("b // a if a == 0 else 0", "False", 0, 7, 0),
+            (0, 0.0, "Error"),
+        )
+        self.assert_silent_result(
+            lambda: self.ints.evaluate("2 ** 1001 if True else 1", "False"),
+            (0, 0.0, "Error"),
+        )
+        self.assert_silent_result(
+            lambda: self.strings.evaluate("a * 100001 if True else 'ok'", "False", "x", "", ""),
+            ("Error",),
+        )
+
+    def test_conditional_expression_keeps_static_policy_on_every_part(self) -> None:
+        for expression in (
+            "a if True else a.real",
+            "a if True else rand()",
+            "a if True else [1]",
+            "a.real if False else a",
+            "a if a.real else b",
+            "a if 1 / 0 else b",
+        ):
+            with self.subTest(expression=expression):
+                self.assert_silent_result(
+                    lambda expression=expression: self.ints.evaluate(expression, "False", 1, 2, 0),
+                    (0, 0.0, "Error"),
+                )
+
+    def test_conditional_expression_respects_ast_node_limit(self) -> None:
+        def chain(depth: int) -> str:
+            return " ".join(["1 if a else"] * depth) + " 0"
+
+        inside, outside = chain(63), chain(64)
+        self.assertEqual(255, len(list(ast.walk(ast.parse(inside)))))
+        self.assertEqual(259, len(list(ast.walk(ast.parse(outside)))))
+        self.assert_silent_result(
+            lambda: self.ints.evaluate(inside, "False", 1),
+            (1, 1.0, "1"),
+        )
+        self.assert_silent_result(
+            lambda: self.ints.evaluate(outside, "False", 1),
+            (0, 0.0, "Error"),
+        )
+
     def test_invalid_variable_types_are_rejected_before_overloaded_operations(self) -> None:
         for invalid in (["x"], ("x",)):
             with self.subTest(invalid_type=type(invalid).__name__):
@@ -156,7 +284,6 @@ class SimpleEvalBehaviorTests(unittest.TestCase):
             "[x for x in a]",
             "{'x': 1}",
             "(lambda: 1)()",
-            "a if True else b",
             "f'{a}'",
             "__import__('os')",
             "1;",
