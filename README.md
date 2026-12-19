@@ -10,6 +10,20 @@ An advanced automation toolkit with 22 production nodes for text processing, reu
 
 <details>
 
+<summary><strong>Simple Expression supports conditional expressions</strong></summary>
+
+- The `Simple Expression (Integers / Floats / Strings)` nodes accept
+  `x if condition else y` again, for example `a if a > b else b`. Before this
+  change such expressions returned the `Error` fallback.
+- Only the selected branch is evaluated, so a guard such as
+  `b // a if a != 0 else 0` returns `0` when `a` is `0` instead of failing.
+- Every part of the expression is still checked against the same allowlist and
+  limits; node inputs and outputs are unchanged.
+
+</details>
+
+<details>
+
 <summary><strong>MiniMax H3 Resolution Selector added</strong></summary>
 
 - Added `MiniMax H3 Resolution Selector`, which turns a Core `Resolution Selector`
