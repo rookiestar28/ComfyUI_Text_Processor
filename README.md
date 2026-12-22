@@ -636,7 +636,8 @@ A professional-grade image export node with advanced quality control and aesthet
   * Images scoring below `aesthetic_threshold` are filtered from the outputs.
 * **Flexible Output Path:**
   * Dynamic path parsing with time formatting (e.g., `[time(%Y-%m-%d)]` → `2025-12-25`).
-  * Relative paths are kept under ComfyUI output; absolute paths require the explicit `allow_absolute_output_path` opt-in.
+  * Files are always saved inside the ComfyUI output folder. Write a subfolder as a relative path; with an absolute path, the files go to the output folder itself and the terminal says so.
+  * To save to another folder or drive, start ComfyUI with `--output-directory`. The former `allow_absolute_output_path` option is retired and ignored; it stays only so that saved workflows keep their values.
   * Auto-create directories if they don't exist.
 * **Smart Filename Generation:**
   * Customizable `filename_prefix`, `filename_delimiter`, and `filename_number_padding`; path separators in the delimiter become `_` and characters that are invalid in filenames are removed.
@@ -658,7 +659,7 @@ A professional-grade image export node with advanced quality control and aesthet
   * WebP: Stores metadata in EXIF tags (Make/ImageDescription).
 * **Output Control:**
   * **Three Outputs**: `filtered_images` (IMAGE), `files` (paths), `scores` (aesthetic scores).
-  * Optional preview toggle for headless workflows. When saving to an absolute path outside ComfyUI output, the file is still returned in `files`, but ComfyUI previews are omitted because `/view` only serves host-managed output paths.
+  * Optional preview toggle for headless workflows.
   * Returns only images that pass aesthetic threshold for downstream nodes.
 
 ### Image Cropper

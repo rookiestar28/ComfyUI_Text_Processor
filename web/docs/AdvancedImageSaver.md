@@ -6,10 +6,10 @@ aesthetic-score filtering.
 ## Inputs
 
 - `images`: Image batch to save and optionally filter.
-- `output_path`: Output subfolder or an explicitly allowed absolute directory; time
-  placeholders may be used.
-- `allow_absolute_output_path`: Allows destinations outside the normal output root.
-  Leave this disabled unless the destination is trusted.
+- `output_path`: Subfolder inside the ComfyUI output folder; time placeholders may be
+  used. An absolute path is not supported: the files go to the output folder itself.
+- `allow_absolute_output_path`: Retired and ignored. It stays only so that saved
+  workflows keep their values; newer ComfyUI versions hide it.
 - `filename_prefix`: Base filename before the generated number.
 - `filename_delimiter`: Separator between the prefix and number. Path separators
   become `_` and characters that are invalid in filenames are removed.
@@ -37,7 +37,7 @@ aesthetic-score filtering.
 
 Images that meet the active scoring policy are saved and returned through
 `filtered_images`. `files` reports saved paths and `scores` reports score values or
-diagnostics. Preview entries are emitted only for destinations that can be represented
-inside the normal output route. Each file is written only after its final path is
-confirmed to stay inside the chosen output folder. Model scoring requires the optional aesthetic
+diagnostics. Files are always saved inside the ComfyUI output folder. To save somewhere
+else, start ComfyUI with `--output-directory`. Each file is written only after its final
+path is confirmed to stay inside the chosen output folder. Model scoring requires the optional aesthetic
 dependency and can consume substantial device memory when kept loaded.

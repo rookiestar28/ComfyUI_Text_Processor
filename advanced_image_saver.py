@@ -54,11 +54,20 @@ class AdvancedImageSaver:
                 "output_path": ("STRING", {
                     "default": '[time(%Y-%m-%d)]',
                     "multiline": False,
-                    "tooltip": "Output subfolder or, when explicitly allowed, an absolute directory; supports time tokens.",
+                    "tooltip": "Output subfolder inside the ComfyUI output folder; supports time tokens.",
                 }),
+                # Guard: retired and ignored, but this slot must keep its name, position and both choices.
+                # Saved workflows restore widget values by position, so deleting or moving it shifts every
+                # later value (prefix, format, quality, ...), and dropping "true" makes old prompts fail
+                # validation. Never let its value select a path again.
                 "allow_absolute_output_path": (
                     ["false", "true"],
-                    {"tooltip": "Allow output_path outside ComfyUI's output root; keep false unless the destination is trusted."},
+                    {
+                        "hidden": True,
+                        "tooltip": (
+                            "Retired and ignored. Files are always saved inside the ComfyUI output folder."
+                        ),
+                    },
                 ),
                 "filename_prefix": ("STRING", {
                     "default": "ComfyUI",
@@ -195,18 +204,18 @@ class AdvancedImageSaver:
         except (OSError, ValueError):
             return False
 
-    def resolve_output_folder(self, output_path, allow_absolute_output_path=False):
+    def resolve_output_folder(self, output_path):
         output_path = self.parse_name(output_path)
         output_dir = os.path.realpath(self.output_dir)
 
         if output_path in [None, '', "none", "."]:
             return output_dir
 
-        # CRITICAL: workflow-controlled paths must not escape ComfyUI output unless explicit opt-in is set.
+        # CRITICAL: workflow-controlled paths must never escape the ComfyUI output directory; there is no
+        # opt-in. Keep this check before any file-system call on output_path: on Windows, resolving a
+        # UNC name contacts that host.
         if os.path.isabs(output_path):
-            if allow_absolute_output_path:
-                return os.path.realpath(output_path)
-            print("[AdvancedImageSaver] Absolute output_path blocked; using ComfyUI output directory.")
+            print("[AdvancedImageSaver] Absolute output paths are not supported; saving to the ComfyUI output directory.")
             return output_dir
 
         candidate = os.path.realpath(os.path.join(output_dir, output_path))
@@ -688,10 +697,8 @@ class AdvancedImageSaver:
                 print("[AdvancedImageSaver] Aesthetic scoring disabled for this run.")
 
         filename_prefix = self.sanitize_filename_prefix(filename_prefix)
-        full_output_folder = self.resolve_output_folder(
-            output_path,
-            allow_absolute_output_path=(allow_absolute_output_path == "true"),
-        )
+        # allow_absolute_output_path is retired: Core still passes it by name, and it is never read.
+        full_output_folder = self.resolve_output_folder(output_path)
         
         if not os.path.exists(full_output_folder):
             try:
