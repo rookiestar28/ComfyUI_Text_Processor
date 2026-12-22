@@ -10,6 +10,48 @@ An advanced automation toolkit with 23 production nodes for text processing, reu
 
 <details>
 
+<summary><strong>Advanced Image Loader added</strong></summary>
+
+- Added `Advanced Image Loader`, which loads one image from an uploaded file or
+  from base64 text, with the same formats, limits, and mask rules as
+  `Base64 to Image`.
+- Files are read only inside the ComfyUI input, output, and temp folders, and a
+  file replaced under the same name reloads on the next run.
+- A missing or invalid image never stops the workflow: the node prints one terminal
+  warning and outputs no image, or a black placeholder if you choose it.
+- Host tooltips now cover all 175 visible inputs across 23 nodes.
+
+</details>
+
+<details>
+
+<summary><strong>More image and mask nodes accept an empty input</strong></summary>
+
+- `Advanced Image Saver`, `Image Cropper`, `Image Concat Advanced`,
+  `Add Text to Image`, and `Save Mask` now skip an empty upstream image or mask by
+  default, print one terminal warning, and let the workflow continue.
+- The new `on_empty_image` option (`on_empty_mask` in `Save Mask`) can restore the
+  previous behavior: `error`, or `placeholder` in `Add Text to Image`, which
+  previously output a black image.
+- Saved workflows and API prompts load without changes.
+
+</details>
+
+<details>
+
+<summary><strong>Advanced Image Saver always saves in the output folder</strong></summary>
+
+- **Changed behavior:** `Advanced Image Saver` no longer writes to absolute paths
+  outside the ComfyUI output folder. A workflow that used one now saves to the
+  output folder itself, and the terminal says so.
+- To save to another folder or drive, start ComfyUI with `--output-directory`.
+- The former `allow_absolute_output_path` option is retired and ignored; saved
+  workflows keep their other values.
+
+</details>
+
+<details>
+
 <summary><strong>Simple Expression supports conditional expressions</strong></summary>
 
 - The `Simple Expression (Integers / Floats / Strings)` nodes accept
@@ -686,7 +728,7 @@ Resize image batches with direct size controls, aspect-ratio target calculation,
 * **Multiple Alignment:** `round_to_multiple` keeps the final size divisible by a selected integer, covering the original KJ `divisible_by` behavior.
 * **Mask Alignment:** Optional `MASK` input is resized, cropped, or padded with the image and returned as an aligned mask.
 * **Workflow Helpers:** Returns `IMAGE`, final `width`, final `height`, and aligned `MASK` outputs.
-* **Empty input:** `on_empty_image` set to `skip` passes an empty upstream image on as no image, no mask and 0 x 0 with a terminal warning instead of stopping the workflow; `error` stops with an error.
+* **Empty input:** `on_empty_image` set to `skip` (default) passes an empty upstream image on as no image, no mask and 0 x 0 with a terminal warning instead of stopping the workflow; `error` stops with an error.
 
 ### Image and Mask IO
 
