@@ -1,6 +1,6 @@
 # ComfyUI Text Processor
 
-An advanced automation toolkit with 22 production nodes for text processing, reusable storage, dynamic prompts, seed orchestration, image and mask workflows, composition, and export.
+An advanced automation toolkit with 23 production nodes for text processing, reusable storage, dynamic prompts, seed orchestration, image and mask workflows, composition, and export.
 
 ![Workflow Demo](./examples/advanced_text_filter.png)
 
@@ -253,7 +253,7 @@ If you prefer terminal commands or don't use the Manager:
 * **Validated Desktop floor:** Desktop 0.9.4 with Core 0.22.3 and Frontend 1.43.18 is the oldest host combination covered by the compatibility contract.
 * **Compatibility evidence:** Core 0.29.0 / Frontend 1.49.1 is a historical contract snapshot. Offline source-derived regressions now distinguish the Desktop floor, Core 0.47.0 with its declared Frontend 1.60.3, and independent Frontend 1.61.11 sources observed on 2026-12-03, including the separate graph that Frontend 1.61 keeps for each open workflow. The 2026-10-29 observations (Core 0.43.0, Frontends 1.57.6 and 1.60.0) remain as historical fixtures. The Core and independent Frontend checkouts include commits after their version tags. These tests exercise local facades and the node pack; they do not certify execution on those host builds or change the minimum supported version.
 * **Node API posture:** Production nodes remain on V1 for compatibility. V3 migration is intentionally deferred until ComfyUI publishes a stable node API newer than the experimental `v0_0_2` contract.
-* **In-app guidance:** All 171 visible node inputs provide host tooltips, and 10 complex nodes also provide fallback Markdown help in ComfyUI's node-help surface.
+* **In-app guidance:** All 175 visible node inputs provide host tooltips, and 10 complex nodes also provide fallback Markdown help in ComfyUI's node-help surface.
 
 ---
 
@@ -707,6 +707,18 @@ Decodes base64 image text, with or without a `data:image/...;base64,` prefix, in
 * **Mask:** Built from the alpha channel or palette transparency, `1` where transparent; all zeros when the image has no alpha.
 * **Never stops the workflow:** Empty or invalid input prints one warning in the terminal and returns `loaded = False` with a `status` code (`empty`, `invalid_base64`, `too_large`, `invalid_image`, `pixel_limit`, or `error`). The warning never contains the input text.
 * **`on_failure`:** `skip` (default) outputs no image and no mask, with `width` and `height` 0. Optional image inputs, such as the MiniMax H3 reference images, then behave as if nothing were connected, so a failed decode does not influence generation. The image nodes of this pack skip an empty image by default (`on_empty_image`, or `on_empty_mask` in `Save Mask`); nodes from other packs that require an image may stop with an error. `placeholder` outputs a black 64 x 64 image and an empty mask that every node accepts, but a model treats the placeholder as a real image.
+
+### Advanced Image Loader
+
+Loads one image from an uploaded file or from base64 text into `image`, `mask`, `width`, `height`, `loaded`, and `status` outputs. Registered as `TP_AdvancedImageLoader`. It decodes images exactly like `Base64 to Image`, with the same formats, limits, and mask rules.
+
+* **`input_mode`:** `upload` (default) loads the file selected in `image`; `base64` decodes `base64_text`. Both inputs stay visible, and the one that the mode does not use is ignored.
+* **`image`:** Lists the image files at the top level of the ComfyUI input folder. Use the upload button, drag and drop, or paste. A file name may include a subfolder, and a space plus `[output]` or `[temp]` at the end, such as `picture.png [output]`, selects that ComfyUI folder. Files outside the input, output, and temp folders are never read.
+* **Changed files:** Replacing a file under the same name reloads it on the next run.
+* **Never stops the workflow:** When no image can be loaded, the node prints one warning in the terminal and returns `loaded = False` with a `status` code (`empty`, `file_not_found`, `invalid_base64`, `too_large`, `invalid_image`, `pixel_limit`, or `error`). The warning never contains the file name or the text.
+* **`on_failure`:** `skip` (default) outputs no image and no mask, with `width` and `height` 0. `placeholder` outputs a black 64 x 64 image and an empty mask, which a model treats as a real image.
+* **API prompts:** The `image` key is always required, also in `base64` mode; use an empty string there.
+* **Animations:** Only the first frame is loaded.
 
 ### Image Concat Advanced
 

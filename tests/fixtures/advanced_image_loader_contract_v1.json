@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "node": {
+    "node_id": "TP_AdvancedImageLoader",
+    "display_name": "Advanced Image Loader",
+    "required": [
+      {
+        "name": "input_mode",
+        "type": "COMBO",
+        "choices": [
+          "upload",
+          "base64"
+        ],
+        "options": {
+          "default": "upload",
+          "tooltip": "Where the image comes from. upload: the file selected in image. base64: the text in base64_text. The other input is ignored."
+        }
+      },
+      {
+        "name": "image",
+        "type": "COMBO",
+        "options": {
+          "default": "",
+          "image_upload": true,
+          "tooltip": "Image file in the ComfyUI input folder, used when input_mode is upload. Select one, upload, drop or paste it."
+        }
+      }
+    ],
+    "optional": [
+      {
+        "name": "base64_text",
+        "type": "STRING",
+        "options": {
+          "default": "",
+          "multiline": true,
+          "tooltip": "Base64-encoded image data, used when input_mode is base64. An optional leading data:image/...;base64, prefix and ASCII whitespace are accepted."
+        }
+      },
+      {
+        "name": "on_failure",
+        "type": "COMBO",
+        "choices": [
+          "skip",
+          "placeholder"
+        ],
+        "options": {
+          "default": "skip",
+          "tooltip": "What to output when no image can be loaded. skip: no image, so optional image inputs act as if not connected; nodes that require an image may fail. placeholder: a black 64 x 64 image that any node accepts, but a model treats it as a real image."
+        }
+      }
+    ],
+    "output_types": [
+      "IMAGE",
+      "MASK",
+      "INT",
+      "INT",
+      "BOOLEAN",
+      "STRING"
+    ],
+    "output_names": [
+      "image",
+      "mask",
+      "width",
+      "height",
+      "loaded",
+      "status"
+    ]
+  },
+  "warnings": {
+    "empty": "[Advanced Image Loader] no file is selected or base64_text is empty; no image was loaded.",
+    "file_not_found": "[Advanced Image Loader] the selected file was not found in the ComfyUI folders; no image was loaded.",
+    "invalid_base64": "[Advanced Image Loader] base64_text is not valid base64 image data; no image was loaded.",
+    "too_large": "[Advanced Image Loader] the input exceeds the size limit; no image was loaded.",
+    "invalid_image": "[Advanced Image Loader] the data is not a valid supported image; no image was loaded.",
+    "pixel_limit": "[Advanced Image Loader] the image exceeds the pixel limit; no image was loaded.",
+    "error": "[Advanced Image Loader] unexpected load failure; no image was loaded."
+  }
+}

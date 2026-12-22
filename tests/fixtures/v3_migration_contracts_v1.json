@@ -185,6 +185,13 @@
       "prototype_eligible": true,
       "selected_prototype": false,
       "rationale": "The final and stage-1 sizes and the diagnostics derive only from the serialized widget values, without retained state, I/O or a frontend extension."
+    },
+    "TP_AdvancedImageLoader": {
+      "classification": "external_stateful",
+      "state_seams": ["input_filesystem", "optional_console_output"],
+      "prototype_eligible": false,
+      "selected_prototype": false,
+      "rationale": "Schema, change detection and execution depend on current files in ComfyUI's input, output and temp folders."
     }
   }
 }

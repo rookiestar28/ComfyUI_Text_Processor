@@ -29,6 +29,7 @@ EXPECTED_NODE_IDS = {
     "TP_SplitString",
     "TP_Base64ToImage",
     "TP_H3ResolutionSelector",
+    "TP_AdvancedImageLoader",
 }
 
 
@@ -92,6 +93,10 @@ class NodeRegistrationTests(unittest.TestCase):
             self.assertEqual(
                 "MiniMax H3 Resolution Selector",
                 module.NODE_DISPLAY_NAME_MAPPINGS["TP_H3ResolutionSelector"],
+            )
+            self.assertEqual(
+                "Advanced Image Loader",
+                module.NODE_DISPLAY_NAME_MAPPINGS["TP_AdvancedImageLoader"],
             )
             self.assertNotIn("Base64ToImage", module.NODE_CLASS_MAPPINGS)
             self.assertNotIn("SplitString", module.NODE_CLASS_MAPPINGS)

@@ -212,7 +212,7 @@ class V3MigrationContractTests(unittest.TestCase):
         with PackageImportContext() as package:
             self.assertEqual(set(package.NODE_CLASS_MAPPINGS), set(classifications))
 
-        self.assertEqual(22, len(classifications))
+        self.assertEqual(23, len(classifications))
         counts = Counter()
         selected = []
         for node_id, entry in classifications.items():
@@ -231,7 +231,7 @@ class V3MigrationContractTests(unittest.TestCase):
         self.assertEqual(
             {
                 "stateless": 13,
-                "external_stateful": 3,
+                "external_stateful": 4,
                 "class_stateful": 2,
                 "instance_stateful": 4,
             },
@@ -273,6 +273,7 @@ class V3MigrationContractTests(unittest.TestCase):
             "WildcardsNode": {"wildcard_filesystem", "seeded_randomness"},
             "AddTextToImage": {"font_registry", "font_filesystem"},
             "TP_LoadMask": {"input_filesystem"},
+            "TP_AdvancedImageLoader": {"input_filesystem", "optional_console_output"},
         }
         for node_id, required in expected_seams.items():
             with self.subTest(node_id=node_id):
