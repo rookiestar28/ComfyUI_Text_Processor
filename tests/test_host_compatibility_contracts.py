@@ -17,6 +17,13 @@ FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
 NODE_CONTRACTS_PATH = FIXTURES_DIR / "node_contracts_v1.json"
 LEGACY_WORKFLOWS_PATH = FIXTURES_DIR / "legacy_workflows_v1.json"
 WIDGET_TYPES = {"STRING", "INT", "FLOAT", "BOOLEAN"}
+# Widgets appended after the legacy workflows were saved. A saved list may be shorter than the widget
+# list only by exactly these trailing names; do not relax this to a plain "shorter is fine" rule, which
+# would hide a widget inserted in the middle or removed.
+APPENDED_WIDGETS = {
+    "AdvancedImageSaver": ["on_empty_image"],
+    "TP_SaveMask": ["on_empty_mask"],
+}
 FORBIDDEN_FIXTURE_TEXT = re.compile(
     r"(?i)(?:[A-Z]:\\|/home/|\.planning|reference/docs|api[_-]?key|authorization|cookie|secret|token)"
 )
@@ -324,8 +331,12 @@ class WorkflowSerializationContractTests(unittest.TestCase):
             with self.subTest(fixture=fixture["id"]):
                 node_contract = manifest["nodes"][fixture["node_type"]]
                 widget_names = _widget_input_names(node_contract)
-                self.assertEqual(len(widget_names), len(fixture["widgets_values"]))
-                restored = dict(zip(widget_names, fixture["widgets_values"], strict=True))
+                saved_count = len(fixture["widgets_values"])
+                self.assertEqual(
+                    APPENDED_WIDGETS.get(fixture["node_type"], []), widget_names[saved_count:]
+                )
+                self.assertLessEqual(saved_count, len(widget_names))
+                restored = dict(zip(widget_names[:saved_count], fixture["widgets_values"], strict=True))
                 self.assertEqual(fixture["expected"], restored)
 
                 named_values = fixture.get("widgets_values_named")

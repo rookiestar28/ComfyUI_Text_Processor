@@ -1,3 +1,4 @@
+import inspect
 import sys
 import tempfile
 import types
@@ -181,6 +182,96 @@ class AddTextToImageRegressionTests(unittest.TestCase):
         self.assertEqual(2, len(outputs))
         self.assertEqual(tuple(outputs[0].shape), (1, 12, 12, 3))
         self.assertEqual(tuple(outputs[1].shape), (1, 12, 12, 3))
+
+
+    LOGGER = "ComfyUI_Text_Processor.add_text_to_image"
+    EMPTY_WARNING = "[Add Text to Image] image input is empty; no image was output."
+    PLACEHOLDER_WARNING = "Input image is None. Returning placeholder image."
+
+    def draw(self, image, label_text, **mode):
+        return self.node.execute_draw_on_batch(
+            image=image,
+            font_name=[next(iter(self.AddTextToImage.fonts.keys()))],
+            text_position=["top_left"],
+            background_mode=["text_box"],
+            font_size=[8],
+            margin=[1],
+            line_spacing=[1],
+            text_color_hex=["#ffffff"],
+            background_color_hex=["#00000080"],
+            background_padding=[1],
+            auto_adapt=[True],
+            min_font_size=[4],
+            label_text=label_text,
+            **mode,
+        )[0]
+
+    def draw_with_warnings(self, image, label_text, **mode):
+        with self.assertLogs(self.LOGGER, level="WARNING") as logs:
+            outputs = self.draw(image, label_text, **mode)
+        return outputs, [record.getMessage() for record in logs.records]
+
+    def test_empty_image_outputs_no_image_by_default(self):
+        for image in ([None], None):
+            for mode in ({"on_empty_image": ["skip"]}, {"on_empty_image": "skip"}, {"on_empty_image": ["other"]}, {}):
+                with self.subTest(image=image, mode=mode):
+                    outputs, warnings = self.draw_with_warnings(image, ["one"], **mode)
+                    self.assertEqual([None], outputs)
+                    self.assertEqual([self.EMPTY_WARNING], warnings)
+
+    def test_placeholder_mode_keeps_the_black_image(self):
+        for mode in (["placeholder"], "placeholder"):
+            with self.subTest(mode=mode):
+                outputs, warnings = self.draw_with_warnings([None, None], ["one"], on_empty_image=mode)
+                self.assertEqual(2, len(outputs))
+                for output in outputs:
+                    self.assertTrue(torch.equal(torch.zeros((1, 64, 64, 3)), output))
+                self.assertEqual([self.PLACEHOLDER_WARNING] * 2, warnings)
+
+    def test_empty_entries_keep_their_position_and_labels(self):
+        first = torch.zeros((1, 24, 24, 3))
+        second = torch.full((1, 24, 24, 3), 0.1)
+        labels = ["one", "two", "three"]
+        outputs, warnings = self.draw_with_warnings([first, None, second], labels, on_empty_image=["skip"])
+
+        self.assertEqual(3, len(outputs))
+        self.assertIsNone(outputs[1])
+        self.assertTrue(torch.equal(self.draw([first], ["one"])[0], outputs[0]))
+        self.assertTrue(torch.equal(self.draw([second], ["three"])[0], outputs[2]))
+        self.assertFalse(torch.equal(self.draw([second], ["two"])[0], outputs[2]))
+        self.assertEqual([self.EMPTY_WARNING], warnings)
+
+    def test_skip_warns_once_for_several_empty_entries(self):
+        outputs, warnings = self.draw_with_warnings([None, None, None], ["one"], on_empty_image=["skip"])
+        self.assertEqual([None, None, None], outputs)
+        self.assertEqual([self.EMPTY_WARNING], warnings)
+
+    def test_mode_list_does_not_lengthen_the_result(self):
+        image = torch.zeros((1, 12, 12, 3))
+        self.assertEqual(1, len(self.draw([image], ["one"], on_empty_image=["skip"] * 4)))
+
+    def test_malformed_and_valid_images_do_not_depend_on_the_mode(self):
+        valid = torch.zeros((1, 12, 12, 3))
+        malformed = torch.ones((12, 12, 3))
+        modes = ({"on_empty_image": ["skip"]}, {"on_empty_image": ["placeholder"]}, {})
+        with self.assertLogs(self.LOGGER, level="ERROR") as logs:
+            results = [self.draw([valid, malformed], ["one"], **mode) for mode in modes]
+        self.assertEqual(
+            ["Input image is not a valid batch tensor."] * 3, [record.getMessage() for record in logs.records]
+        )
+        for other in results[1:]:
+            for expected, actual in zip(results[0], other, strict=True):
+                self.assertTrue(torch.equal(expected, actual))
+
+    def test_empty_option_is_appended_with_matching_defaults(self):
+        input_types = self.AddTextToImage.INPUT_TYPES()
+        self.assertEqual(["label_text", "on_empty_image"], list(input_types["optional"]))
+        choices, options = input_types["optional"]["on_empty_image"]
+        self.assertEqual(["skip", "placeholder"], list(choices))
+        self.assertEqual("skip", options["default"])
+        self.assertTrue(options["tooltip"].strip())
+        signature = inspect.signature(self.AddTextToImage.execute_draw_on_batch)
+        self.assertEqual(options["default"], signature.parameters["on_empty_image"].default)
 
 
 if __name__ == "__main__":

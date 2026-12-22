@@ -118,14 +118,14 @@
     },
     "ImageCropper": {
       "classification": "stateless",
-      "state_seams": ["input_only_tensor_transform"],
+      "state_seams": ["input_only_tensor_transform", "optional_console_output"],
       "prototype_eligible": true,
       "selected_prototype": false,
-      "rationale": "Cropping and scaling are derived from input tensors and constants."
+      "rationale": "Cropping and scaling are derived from input tensors and constants; an empty-input warning retains no state."
     },
     "TP_SaveMask": {
       "classification": "instance_stateful",
-      "state_seams": ["constructor_output_directory", "output_filesystem"],
+      "state_seams": ["constructor_output_directory", "output_filesystem", "optional_console_output"],
       "prototype_eligible": false,
       "selected_prototype": false,
       "rationale": "The constructor captures output metadata used by filesystem writes and previews."
@@ -139,10 +139,10 @@
     },
     "image_concat_advanced": {
       "classification": "stateless",
-      "state_seams": ["input_only_tensor_transform"],
+      "state_seams": ["input_only_tensor_transform", "optional_console_output"],
       "prototype_eligible": true,
       "selected_prototype": false,
-      "rationale": "Concatenation is derived from supplied image tensors and constants."
+      "rationale": "Concatenation is derived from supplied image tensors and constants; an empty-input warning retains no state."
     },
     "LoadImageBatch": {
       "classification": "class_stateful",

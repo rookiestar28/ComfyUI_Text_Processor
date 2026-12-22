@@ -1,5 +1,12 @@
+import logging
+
 import torch
 import torch.nn.functional as F
+
+logger = logging.getLogger(__name__)
+
+ALL_IMAGES_EMPTY_WARNING = "[Image Concat Advanced] every image input is empty; no image was output."
+SOME_IMAGES_EMPTY_WARNING = "[Image Concat Advanced] empty image inputs were left out of the grid."
 
 
 def _unwrap_scalar_list(value: object, name: str):
@@ -204,6 +211,19 @@ class TP_ImageConcatenateMulti:
                     },
                 ),
             },
+            "optional": {
+                "on_empty_image": (
+                    ["skip", "error"],
+                    {
+                        "default": "skip",
+                        "tooltip": (
+                            "What to do when an image input is empty (no image from upstream, for example "
+                            "Base64 to Image set to skip). skip: leave empty images out of the grid with a terminal "
+                            "warning, and output no image when all are empty. error: stop with an error."
+                        ),
+                    },
+                ),
+            },
         }
 
     RETURN_TYPES = ("IMAGE",)
@@ -211,7 +231,9 @@ class TP_ImageConcatenateMulti:
     CATEGORY = "ComfyUI Text Processor/Image"
     DESCRIPTION = "Concatenates image batches into directional grids with wrapping, resizing, and channel control."
     SEARCH_ALIASES = ["image concat", "image grid", "stitch images", "combine images", "contact sheet"]
-    OUTPUT_TOOLTIPS = ("Concatenated image grid.",)
+    OUTPUT_TOOLTIPS = (
+        "Concatenated image grid, or no image when every input was empty and on_empty_image is skip.",
+    )
 
     def concatenate(
         self,
@@ -220,12 +242,29 @@ class TP_ImageConcatenateMulti:
         max_images_per_line,
         interpolation,
         output_channels,
+        on_empty_image="skip",
     ):
         direction = _unwrap_scalar_list(direction, "direction")
         max_images_per_line = int(_unwrap_scalar_list(max_images_per_line, "max_images_per_line"))
         interpolation = _unwrap_scalar_list(interpolation, "interpolation")
         output_channels = _unwrap_scalar_list(output_channels, "output_channels")
         direction = _normalize_direction(direction)
+
+        # Guard: Core passes an upstream None as a list entry (this node takes lists), and
+        # _split_to_single_images raises on it, which stops the whole prompt. Keep this before the split
+        # and keep it to top-level None: an empty list and malformed entries must still raise. Do not
+        # draw a blank cell for an empty entry; it would look like black image content. The keyword
+        # default must equal the widget default, because prompts saved before this input existed do not
+        # carry it.
+        entries = list(images) if isinstance(images, (list, tuple)) else [images]
+        if any(entry is None for entry in entries):
+            mode = _unwrap_scalar_list(on_empty_image, "on_empty_image")
+            if isinstance(mode, str) and mode == "skip":
+                images = [entry for entry in entries if entry is not None]
+                if not images:
+                    logger.warning(ALL_IMAGES_EMPTY_WARNING)
+                    return (None,)
+                logger.warning(SOME_IMAGES_EMPTY_WARNING)
 
         chosen = _split_to_single_images(images)
         if not chosen:

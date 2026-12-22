@@ -19,6 +19,8 @@ from a mask, and can resize the cropped result.
 - `scale_to_length`: Target length for the selected resize policy.
 - `interpolation_mode`: Sampling method used when resizing.
 - `mask`: Optional mask whose nonzero bounding-box center guides crop placement.
+- `on_empty_image`: What to do when the image input is empty, for example when an
+  upstream Base64 to Image node is set to skip. `skip` (default) or `error`.
 
 ## Behavior
 
@@ -27,3 +29,7 @@ center independently for each batch item; alignment and offsets determine the
 remaining placement. Resizing happens after cropping and does not produce a separate
 mask output. An empty batch passes through unchanged, and crop and resize sizes never
 drop below one pixel.
+
+When the image input is empty and `on_empty_image` is `skip`, the node outputs no image
+and writes one warning to the terminal, so the workflow keeps running. With `error`, an
+empty image input stops the workflow with an error.

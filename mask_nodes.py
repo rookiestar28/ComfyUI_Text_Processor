@@ -1,3 +1,4 @@
+import logging
 import os
 import numpy as np
 import torch
@@ -5,6 +6,9 @@ from PIL import Image, ImageOps
 import folder_paths
 
 
+logger = logging.getLogger(__name__)
+
+EMPTY_MASK_WARNING = "[Save Mask] mask input is empty; nothing was saved."
 SUPPORTED_MASK_IMAGE_EXTENSIONS = {'.png', '.jpg', '.jpeg', '.bmp', '.webp', '.tiff'}
 
 
@@ -60,6 +64,19 @@ class TP_SaveMask:
                     "tooltip": "Base filename used for numbered PNG mask outputs.",
                 }),
             },
+            "optional": {
+                "on_empty_mask": (
+                    ["skip", "error"],
+                    {
+                        "default": "skip",
+                        "tooltip": (
+                            "What to do when the mask input is empty (no mask from upstream, for example "
+                            "Base64 to Image set to skip). skip: save nothing and print a terminal warning, "
+                            "without stopping the workflow. error: stop with an error."
+                        ),
+                    },
+                ),
+            },
         }
 
     RETURN_TYPES = ("MASK",)
@@ -71,7 +88,15 @@ class TP_SaveMask:
     SEARCH_ALIASES = ["save mask", "mask output", "export mask", "write mask"]
     OUTPUT_TOOLTIPS = ("Saved mask tensor passthrough.",)
 
-    def save_mask(self, mask, filename_prefix="Mask_Output"):
+    def save_mask(self, mask, filename_prefix="Mask_Output", on_empty_mask="skip"):
+        # Guard: this must stay the first statement and must test `mask is None` only. Core passes an
+        # upstream None straight into this input, and the next line would raise on it and stop the
+        # whole prompt. Widening the test to malformed tensors would hide upstream bugs. The keyword
+        # default must equal the widget default, because prompts saved before this input existed do not
+        # carry it.
+        if mask is None and isinstance(on_empty_mask, str) and on_empty_mask == "skip":
+            logger.warning(EMPTY_MASK_WARNING)
+            return {"ui": {"images": []}, "result": (None,)}
         mask_batch = mask.unsqueeze(0) if mask.dim() == 2 else mask
         full_output_folder, filename, counter, subfolder, filename_prefix = \
             folder_paths.get_save_image_path(filename_prefix, self.output_dir, mask_batch.shape[2], mask_batch.shape[1])

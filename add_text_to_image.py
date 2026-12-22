@@ -12,6 +12,8 @@ from .font_manager import FontCollection
 
 logger = logging.getLogger(__name__)
 
+EMPTY_IMAGE_WARNING = "[Add Text to Image] image input is empty; no image was output."
+
 
 class AddTextToImage:
     fonts = FontCollection()
@@ -423,6 +425,17 @@ class AddTextToImage:
                     "forceInput": False,
                     "tooltip": "Labels separated by newlines; labels are assigned across the image batch.",
                 }),
+                "on_empty_image": (
+                    ["skip", "placeholder"],
+                    {
+                        "default": "skip",
+                        "tooltip": (
+                            "What to do when the image input is empty (no image from upstream, for example "
+                            "Base64 to Image set to skip). skip: output no image and print a terminal warning. "
+                            "placeholder: output a black 64 x 64 image, which a model treats as a real image."
+                        ),
+                    },
+                ),
             },
         }
 
@@ -432,7 +445,9 @@ class AddTextToImage:
     CATEGORY = "ComfyUI Text Processor/Image"
     DESCRIPTION = "Draws text labels onto images with positioning, background, wrapping, and adaptive sizing controls."
     SEARCH_ALIASES = ["add text to image", "caption image", "draw label", "image text overlay", "watermark text"]
-    OUTPUT_TOOLTIPS = ("Image batch with rendered text overlays.",)
+    OUTPUT_TOOLTIPS = (
+        "Image batch with rendered text overlays, or no image when the input was empty and on_empty_image is skip.",
+    )
 
     def execute_draw_on_batch(
         self,
@@ -449,7 +464,9 @@ class AddTextToImage:
         auto_adapt=True,
         min_font_size=8,
         label_text=None,
+        on_empty_image="skip",
     ):
+        # on_empty_image is left out on purpose: its list must not lengthen the result.
         max_len = self._list_max_len(
             image,
             font_name,
@@ -468,12 +485,23 @@ class AddTextToImage:
         if max_len == 0:
             max_len = 1
 
-        outputs: List[Tensor] = []
+        outputs: List[Optional[Tensor]] = []
+        empty_image_warned = False
         for i in range(max_len):
             image_i = self._slice_or_last(image, i)
             if image_i is None:
-                logger.warning("Input image is None. Returning placeholder image.")
-                outputs.append(torch.zeros((1, 64, 64, 3), dtype=torch.float32))
+                # Guard: a black placeholder conditions a model as a real image, so it is only an explicit
+                # choice; do not make it the default. Keep the None entry in the list: dropping it would
+                # move every later image to another label and position.
+                mode = self._slice_or_last(on_empty_image, i, default="skip")
+                if isinstance(mode, str) and mode == "placeholder":
+                    logger.warning("Input image is None. Returning placeholder image.")
+                    outputs.append(torch.zeros((1, 64, 64, 3), dtype=torch.float32))
+                    continue
+                if not empty_image_warned:
+                    logger.warning(EMPTY_IMAGE_WARNING)
+                    empty_image_warned = True
+                outputs.append(None)
                 continue
 
             label_text_i = self._slice_or_last(label_text, i, default=None)

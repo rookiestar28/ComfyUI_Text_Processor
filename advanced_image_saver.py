@@ -1,5 +1,6 @@
 import os
 import json
+import logging
 import re
 import numpy as np
 import torch
@@ -10,6 +11,10 @@ from datetime import datetime
 from importlib import import_module
 from typing import Any, Callable
 import folder_paths
+
+logger = logging.getLogger(__name__)
+
+EMPTY_IMAGE_WARNING = "[Advanced Image Saver] images input is empty; nothing was saved."
 
 # CRITICAL: keep this sentinel defined; clean CI/hosts may omit the optional predictor.
 convert_v2_5_from_siglip: Callable[..., tuple[Any, Any]] | None = None
@@ -162,6 +167,17 @@ class AdvancedImageSaver:
                     "forceInput": True,
                     "tooltip": "Optional upstream score text used instead of calculating scores locally.",
                 }),
+                "on_empty_image": (
+                    ["skip", "error"],
+                    {
+                        "default": "skip",
+                        "tooltip": (
+                            "What to do when the images input is empty (no image from upstream, for example "
+                            "Base64 to Image set to skip). skip: save nothing and print a terminal warning, "
+                            "without stopping the workflow. error: stop with an error."
+                        ),
+                    },
+                ),
             },
             "hidden": {
                 "prompt": "PROMPT", "extra_pnginfo": "EXTRA_PNGINFO"
@@ -179,7 +195,8 @@ class AdvancedImageSaver:
     DESCRIPTION = "Saves images with flexible paths, metadata controls, optional previews, and aesthetic score filtering."
     SEARCH_ALIASES = ["advanced image saver", "save image", "aesthetic saver", "image output", "metadata saver"]
     OUTPUT_TOOLTIPS = (
-        "Images that passed optional filtering and remain available for downstream nodes.",
+        "Images that passed optional filtering and remain available for downstream nodes, or no image when the "
+        "input was empty and on_empty_image is skip.",
         "Saved file paths.",
         "Aesthetic scores or score diagnostics for input images.",
     )
@@ -674,7 +691,20 @@ class AdvancedImageSaver:
                     metadata_mode="full", calculate_aesthetic_score="false",
                     allow_aesthetic_remote_code="false", aesthetic_precision="auto",
                     keep_aesthetic_model_loaded="true", aesthetic_threshold=5.0,
-                    aesthetic_score=None):
+                    aesthetic_score=None, on_empty_image="skip"):
+
+        # Guard: this must stay the first statement and must test `images is None` only. Core passes an
+        # upstream None straight into this input. Below this line the node may load the aesthetic model
+        # and create the output directory, which an empty input must never cause. Widening the test to
+        # malformed tensors would hide upstream bugs, and returning an ExecutionBlocker or a placeholder
+        # image would block or condition consumers that already skip None. The keyword default must equal
+        # the widget default, because prompts saved before this input existed do not carry it.
+        if images is None and isinstance(on_empty_image, str) and on_empty_image == "skip":
+            logger.warning(EMPTY_IMAGE_WARNING)
+            return {
+                "ui": {"images": [], "files": [], "scores": [], "filtered_scores": []},
+                "result": (None, [], []),
+            }
 
         delimiter = self.sanitize_filename_delimiter(filename_delimiter)
         number_padding = filename_number_padding

@@ -32,6 +32,8 @@ aesthetic-score filtering.
 - `keep_aesthetic_model_loaded`: Retains the optional model between executions.
 - `aesthetic_threshold`: Minimum score required for an image to be saved.
 - `aesthetic_score`: Optional upstream score text used instead of local scoring.
+- `on_empty_image`: What to do when the images input is empty, for example when an
+  upstream Base64 to Image node is set to skip. `skip` (default) or `error`.
 
 ## Behavior
 
@@ -41,3 +43,7 @@ diagnostics. Files are always saved inside the ComfyUI output folder. To save so
 else, start ComfyUI with `--output-directory`. Each file is written only after its final
 path is confirmed to stay inside the chosen output folder. Model scoring requires the optional aesthetic
 dependency and can consume substantial device memory when kept loaded.
+
+When the images input is empty and `on_empty_image` is `skip`, the node saves nothing,
+outputs no image and writes one warning to the terminal, so the workflow keeps running.
+With `error`, an empty images input stops the workflow with an error.

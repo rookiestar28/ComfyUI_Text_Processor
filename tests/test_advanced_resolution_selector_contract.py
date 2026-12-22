@@ -488,7 +488,7 @@ class AdvancedResolutionSelectorContractTests(unittest.TestCase):
                 for node_class in package.NODE_CLASS_MAPPINGS.values()
                 for group_name in ("required", "optional")
             )
-            self.assertEqual(fixture["stage"]["expected_visible_input_count"] + 13, visible_count)
+            self.assertEqual(fixture["stage"]["expected_visible_input_count"] + 18, visible_count)
 
         docs_dir = REPO_DIR / "web" / "docs"
         self.assertEqual(

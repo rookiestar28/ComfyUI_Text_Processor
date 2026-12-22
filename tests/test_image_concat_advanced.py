@@ -1,3 +1,4 @@
+import inspect
 import unittest
 
 import torch
@@ -121,6 +122,83 @@ class ImageConcatAdvancedGridTests(unittest.TestCase):
 
         self.assertEqual(tuple(horizontal.shape), (1, 9, 10, 3))
         self.assertEqual(tuple(vertical.shape), (1, 6, 15, 3))
+
+
+
+class ImageConcatAdvancedEmptyImageTests(unittest.TestCase):
+    ALL_EMPTY = "[Image Concat Advanced] every image input is empty; no image was output."
+    SOME_EMPTY = "[Image Concat Advanced] empty image inputs were left out of the grid."
+
+    def setUp(self):
+        self.node = TP_ImageConcatenateMulti()
+        self.first = _image(0.25, height=2, width=2)
+        self.second = _image(0.75, height=4, width=2)
+
+    def concat(self, images, direction="left_to_right", **mode):
+        return self.node.concatenate(images, direction, 3, "nearest", "rgb", **mode)
+
+    def concat_with_warning(self, images, expected_warning, **mode):
+        with self.assertLogs("Image_concat_advanced", level="WARNING") as logs:
+            result = self.concat(images, **mode)
+        self.assertEqual([expected_warning], [record.getMessage() for record in logs.records])
+        return result
+
+    def test_only_empty_images_output_no_image(self):
+        for images in ([None], None, [None, None], (None,)):
+            for mode in ({"on_empty_image": ["skip"]}, {"on_empty_image": "skip"}, {}):
+                with self.subTest(images=images, mode=mode):
+                    self.assertEqual((None,), self.concat_with_warning(images, self.ALL_EMPTY, **mode))
+
+    def test_empty_entries_are_left_out_of_the_grid(self):
+        expected, = self.concat([self.first, self.second])
+        for mode in ({"on_empty_image": ["skip"]}, {}):
+            with self.subTest(mode=mode):
+                result, = self.concat_with_warning(
+                    [None, self.first, None, self.second], self.SOME_EMPTY, **mode
+                )
+                self.assertEqual((1, 2, 4, 3), tuple(result.shape))
+                self.assertTrue(torch.equal(expected, result))
+
+    def test_error_mode_keeps_the_current_error(self):
+        for images in ([None], None, [None, self.first], [self.first, None]):
+            for mode in (["error"], "error", "Skip", [None], 1):
+                with self.subTest(images=type(images), mode=mode):
+                    with self.assertNoLogs("Image_concat_advanced", level="WARNING"):
+                        with self.assertRaisesRegex(ValueError, "Unsupported images input type: .*NoneType"):
+                            self.concat(images, on_empty_image=mode)
+
+    def test_skip_never_hides_other_errors(self):
+        cases = (
+            ([], "left_to_right", "No images provided"),
+            ([[None]], "left_to_right", "Unsupported images input type"),
+            ([None, "text"], "left_to_right", "Unsupported images input type"),
+            ([None, torch.zeros((2, 2))], "left_to_right", "Expected IMAGE tensor"),
+            ([None], "sideways", "Unknown direction"),
+        )
+        for images, direction, message in cases:
+            with self.subTest(message=message, direction=direction):
+                with self.assertRaisesRegex(ValueError, message):
+                    self.concat(images, direction, on_empty_image=["skip"])
+
+    def test_images_give_the_same_grid_in_every_mode(self):
+        with self.assertNoLogs("Image_concat_advanced", level="WARNING"):
+            results = [
+                self.concat([self.first, self.second], **mode)[0]
+                for mode in ({"on_empty_image": ["skip"]}, {"on_empty_image": ["error"]}, {})
+            ]
+        self.assertTrue(torch.equal(results[0], results[1]))
+        self.assertTrue(torch.equal(results[0], results[2]))
+
+    def test_empty_option_is_appended_with_matching_defaults(self):
+        input_types = TP_ImageConcatenateMulti.INPUT_TYPES()
+        self.assertEqual("output_channels", list(input_types["required"])[-1])
+        self.assertEqual(["on_empty_image"], list(input_types["optional"]))
+        choices, options = input_types["optional"]["on_empty_image"]
+        self.assertEqual(["skip", "error"], list(choices))
+        self.assertEqual("skip", options["default"])
+        self.assertTrue(options["tooltip"].strip())
+        signature = inspect.signature(TP_ImageConcatenateMulti.concatenate)
+        self.assertEqual(options["default"], signature.parameters["on_empty_image"].default)
 
 
 if __name__ == "__main__":

@@ -253,7 +253,7 @@ If you prefer terminal commands or don't use the Manager:
 * **Validated Desktop floor:** Desktop 0.9.4 with Core 0.22.3 and Frontend 1.43.18 is the oldest host combination covered by the compatibility contract.
 * **Compatibility evidence:** Core 0.29.0 / Frontend 1.49.1 is a historical contract snapshot. Offline source-derived regressions now distinguish the Desktop floor, Core 0.47.0 with its declared Frontend 1.60.3, and independent Frontend 1.61.11 sources observed on 2026-12-03, including the separate graph that Frontend 1.61 keeps for each open workflow. The 2026-10-29 observations (Core 0.43.0, Frontends 1.57.6 and 1.60.0) remain as historical fixtures. The Core and independent Frontend checkouts include commits after their version tags. These tests exercise local facades and the node pack; they do not certify execution on those host builds or change the minimum supported version.
 * **Node API posture:** Production nodes remain on V1 for compatibility. V3 migration is intentionally deferred until ComfyUI publishes a stable node API newer than the experimental `v0_0_2` contract.
-* **In-app guidance:** All 166 visible node inputs provide host tooltips, and 10 complex nodes also provide fallback Markdown help in ComfyUI's node-help surface.
+* **In-app guidance:** All 171 visible node inputs provide host tooltips, and 10 complex nodes also provide fallback Markdown help in ComfyUI's node-help surface.
 
 ---
 
@@ -661,6 +661,7 @@ A professional-grade image export node with advanced quality control and aesthet
   * **Three Outputs**: `filtered_images` (IMAGE), `files` (paths), `scores` (aesthetic scores).
   * Optional preview toggle for headless workflows.
   * Returns only images that pass aesthetic threshold for downstream nodes.
+* **Empty input:** `on_empty_image` set to `skip` (default) saves nothing and outputs no image when the upstream image is empty, with a terminal warning instead of stopping the workflow; `error` stops with an error.
 
 ### Image Cropper
 
@@ -670,6 +671,7 @@ A handy utility to crop images directly within your workflow.
 * **Mask-guided Centering:** Can use an optional mask to bias the crop center toward the masked subject.
 * **Optional Rescaling:** Can rescale the cropped result by longest side, shortest side, width, or height.
 * **Batch Processing:** Supports cropping for image batches; empty batches pass through, and crop and resize sizes never drop below one pixel.
+* **Empty input:** `on_empty_image` set to `skip` (default) outputs no image when the upstream image is empty, with a terminal warning instead of stopping the workflow; `error` stops with an error.
 
 ### Resize Image Advanced
 
@@ -691,7 +693,7 @@ Resize image batches with direct size controls, aspect-ratio target calculation,
 Image and mask IO utilities for workflows that need to load batch images or persist mask data.
 
 * **Load Image Batch:** Loads one static `IMAGE` from a directory by `path` + relative `pattern`, with single, incremental, or seeded-random selection. When ComfyUI validation hooks are available, invalid folders, empty matches, unsafe patterns, and out-of-range fixed indexes are reported before execution. Registered as `LoadImageBatch`.
-* **Save Mask:** Writes masks to the ComfyUI output directory as PNG files, reports them to the ComfyUI preview UI, and returns the original `MASK` unchanged for downstream chaining.
+* **Save Mask:** Writes masks to the ComfyUI output directory as PNG files, reports them to the ComfyUI preview UI, and returns the original `MASK` unchanged for downstream chaining. With `on_empty_mask` set to `skip` (default), an empty upstream mask saves nothing and prints a terminal warning instead of stopping the workflow; `error` stops with an error.
 * **Load Mask:** Loads supported image files from the ComfyUI input directory and converts them to `MASK`.
 * **ComfyUI Integration:** Uses ComfyUI input/output path helpers when available.
 
@@ -704,7 +706,7 @@ Decodes base64 image text, with or without a `data:image/...;base64,` prefix, in
 * **Formats:** PNG, JPEG (including multi-picture JPEG, primary image only), WebP, GIF (first frame), BMP, and TIFF. EXIF orientation is applied, 16-bit images are normalized, and 32-bit integer or float images are refused.
 * **Mask:** Built from the alpha channel or palette transparency, `1` where transparent; all zeros when the image has no alpha.
 * **Never stops the workflow:** Empty or invalid input prints one warning in the terminal and returns `loaded = False` with a `status` code (`empty`, `invalid_base64`, `too_large`, `invalid_image`, `pixel_limit`, or `error`). The warning never contains the input text.
-* **`on_failure`:** `skip` (default) outputs no image and no mask, with `width` and `height` 0. Optional image inputs, such as the MiniMax H3 reference images, then behave as if nothing were connected, so a failed decode does not influence generation. `Resize Image Advanced` passes the empty image on when its `on_empty_image` is `skip`; most other nodes that require an image stop with an error. `placeholder` outputs a black 64 x 64 image and an empty mask that every node accepts, but a model treats the placeholder as a real image.
+* **`on_failure`:** `skip` (default) outputs no image and no mask, with `width` and `height` 0. Optional image inputs, such as the MiniMax H3 reference images, then behave as if nothing were connected, so a failed decode does not influence generation. The image nodes of this pack skip an empty image by default (`on_empty_image`, or `on_empty_mask` in `Save Mask`); nodes from other packs that require an image may stop with an error. `placeholder` outputs a black 64 x 64 image and an empty mask that every node accepts, but a model treats the placeholder as a real image.
 
 ### Image Concat Advanced
 
@@ -715,6 +717,7 @@ Concatenate images from a batch (or list) into a directional grid.
 * **Resize:** Each cell uses the first image size; other images are resized to fit while keeping aspect ratio.
 * **Blank Fill:** Incomplete final rows or columns are filled with blank cells.
 * **Output Channels:** Force `rgb` (default), `rgba`, or `auto`.
+* **Empty input:** `on_empty_image` set to `skip` (default) leaves empty upstream images out of the grid, and outputs no image when all of them are empty, with a terminal warning; `error` stops with an error.
 
 ### Add Text to Image
 
@@ -724,7 +727,8 @@ Renders text onto images with advanced formatting options.
 * **Flexible Placement:** Supports center/corner anchors, margins, text-box or full-width-strip backgrounds, and per-line spacing.
 * **Batch Support:** Can process image batches; text labels loop automatically if fewer than images.
 * **Font Fallbacks:** Handles missing stored font names by resolving compatible fonts from the current environment when possible.
-* **Compatibility:** Always outputs standard RGB images for downstream image/video nodes.
+* **Compatibility:** Outputs standard RGB images for downstream image/video nodes.
+* **Empty input:** `on_empty_image` set to `skip` (default) outputs no image when the upstream image is empty, with a terminal warning. `placeholder` restores the earlier black 64 x 64 image, which a model treats as a real image.
 
 #### Add Text to Image vs Core TextOverlay
 

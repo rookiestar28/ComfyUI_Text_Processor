@@ -120,7 +120,8 @@
         {"name": "min_font_size", "type": "INT", "default": 8, "widget": true}
       ],
       "optional": [
-        {"name": "label_text", "type": "STRING", "default": "Label 1\nLabel 2", "widget": true}
+        {"name": "label_text", "type": "STRING", "default": "Label 1\nLabel 2", "widget": true},
+        {"name": "on_empty_image", "type": "COMBO", "default": "skip", "widget": true}
       ],
       "hidden": [],
       "outputs": [
@@ -213,7 +214,8 @@
         {"name": "aesthetic_threshold", "type": "FLOAT", "default": 5.0, "widget": true}
       ],
       "optional": [
-        {"name": "aesthetic_score", "type": "STRING", "default": null, "widget": false}
+        {"name": "aesthetic_score", "type": "STRING", "default": null, "widget": false},
+        {"name": "on_empty_image", "type": "COMBO", "default": "skip", "widget": true}
       ],
       "hidden": [
         {"name": "prompt", "type": "PROMPT", "default": null, "widget": false},
@@ -275,7 +277,8 @@
         {"name": "interpolation_mode", "type": "COMBO", "default": null, "widget": true}
       ],
       "optional": [
-        {"name": "mask", "type": "MASK", "default": null, "widget": false}
+        {"name": "mask", "type": "MASK", "default": null, "widget": false},
+        {"name": "on_empty_image", "type": "COMBO", "default": "skip", "widget": true}
       ],
       "hidden": [],
       "outputs": [
@@ -290,7 +293,9 @@
         {"name": "mask", "type": "MASK", "default": null, "widget": false},
         {"name": "filename_prefix", "type": "STRING", "default": "Mask_Output", "widget": true}
       ],
-      "optional": [],
+      "optional": [
+        {"name": "on_empty_mask", "type": "COMBO", "default": "skip", "widget": true}
+      ],
       "hidden": [],
       "outputs": [
         {"index": 0, "type": "MASK", "name": "mask"}
@@ -320,7 +325,9 @@
         {"name": "interpolation", "type": "COMBO", "default": "bicubic", "widget": true},
         {"name": "output_channels", "type": "COMBO", "default": "rgb", "widget": true}
       ],
-      "optional": [],
+      "optional": [
+        {"name": "on_empty_image", "type": "COMBO", "default": "skip", "widget": true}
+      ],
       "hidden": [],
       "outputs": [
         {"index": 0, "type": "IMAGE", "name": "IMAGE"}

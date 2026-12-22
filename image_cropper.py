@@ -1,8 +1,14 @@
+import logging
+
 import numpy as np
 import torch
 import torchvision.transforms.functional as F
 from PIL import Image, ImageFilter
 from torchvision.transforms import InterpolationMode
+
+logger = logging.getLogger(__name__)
+
+EMPTY_IMAGE_WARNING = "[Image Cropper] image input is empty; crop skipped and no image was output."
 
 NODE_CLASS_MAPPINGS = {}
 NODE_DISPLAY_NAME_MAPPINGS = {}
@@ -46,7 +52,7 @@ class _:
     CATEGORY = "ComfyUI Text Processor/Image"
     DESCRIPTION = "Crops and optionally rescales image batches by side length, aspect ratio, alignment, and mask center."
     SEARCH_ALIASES = ["image cropper", "crop image", "mask crop", "resize crop", "aspect crop"]
-    OUTPUT_TOOLTIPS = ("Cropped image batch.",)
+    OUTPUT_TOOLTIPS = ("Cropped image batch, or no image when the input was empty and on_empty_image is skip.",)
     INPUT_TYPES = lambda: {
         "required": {
             "image": (
@@ -130,6 +136,17 @@ class _:
                 "MASK",
                 {"tooltip": "Optional mask whose nonzero bounding-box center guides crop placement."},
             ),
+            "on_empty_image": (
+                ["skip", "error"],
+                {
+                    "default": "skip",
+                    "tooltip": (
+                        "What to do when the image input is empty (no image from upstream, for example "
+                        "Base64 to Image set to skip). skip: output no image and print a terminal warning, "
+                        "without stopping the workflow. error: stop with an error."
+                    ),
+                },
+            ),
         }
     }
     RETURN_TYPES = ("IMAGE",)
@@ -138,8 +155,18 @@ class _:
     def execute(self, image, enable_fixed_crop, fixed_crop_side, fixed_crop_length,
                 aspect_ratio, proportional_width, proportional_height,
                 alignment, offset_x, offset_y,
-                scale_to_side, scale_to_length, interpolation_mode, mask=None):
-        
+                scale_to_side, scale_to_length, interpolation_mode, mask=None, on_empty_image="skip"):
+
+        # Guard: this must stay the first statement and must test `image is None` only. Core passes an
+        # upstream None straight into this input; any earlier use of the other inputs could stop the
+        # prompt again. Widening the test to malformed tensors would hide upstream bugs, and returning
+        # an ExecutionBlocker or a placeholder image would block or condition consumers that already
+        # skip None. The keyword default must equal the widget default, because prompts saved before
+        # this input existed do not carry it.
+        if image is None and isinstance(on_empty_image, str) and on_empty_image == "skip":
+            logger.warning(EMPTY_IMAGE_WARNING)
+            return (None,)
+
         if len(image) == 0:
             return (image,)
 

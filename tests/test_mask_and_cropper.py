@@ -1,4 +1,5 @@
 import importlib
+import inspect
 import sys
 import tempfile
 import types
@@ -103,6 +104,62 @@ class MaskNodeBehaviorTests(unittest.TestCase):
             result["ui"]["images"],
         )
 
+    def assert_empty_mask_is_skipped(self, **kwargs):
+        with self.assertLogs("mask_nodes", level="WARNING") as logs:
+            result = self.mask_nodes.TP_SaveMask().save_mask(None, **kwargs)
+        self.assertEqual({"ui": {"images": []}, "result": (None,)}, result)
+        self.assertEqual(
+            ["[Save Mask] mask input is empty; nothing was saved."],
+            [record.getMessage() for record in logs.records],
+        )
+        self.assertEqual([], list(self.output_dir.iterdir()))
+
+    def test_save_mask_skips_an_empty_mask_by_default(self):
+        self.assert_empty_mask_is_skipped()
+
+    def test_save_mask_skip_does_not_resolve_a_save_path(self):
+        def refuse(*_args):
+            raise AssertionError("an empty mask must not reach the save path")
+
+        sys.modules["folder_paths"].get_save_image_path = refuse
+        self.assert_empty_mask_is_skipped(on_empty_mask="skip")
+
+    def test_save_mask_error_mode_keeps_the_current_error(self):
+        for mode in ("error", "Skip", "unknown", None, 1):
+            with self.subTest(mode=mode), self.assertNoLogs("mask_nodes", level="WARNING"):
+                with self.assertRaisesRegex(AttributeError, "'NoneType' object has no attribute 'dim'"):
+                    self.mask_nodes.TP_SaveMask().save_mask(None, on_empty_mask=mode)
+
+    def test_save_mask_skip_never_applies_to_malformed_masks(self):
+        for mode in ("skip", "error"):
+            with self.subTest(mode=mode), self.assertNoLogs("mask_nodes", level="WARNING"):
+                with self.assertRaises(AttributeError):
+                    self.mask_nodes.TP_SaveMask().save_mask([[0.0]], on_empty_mask=mode)
+                with self.assertRaises(IndexError):
+                    self.mask_nodes.TP_SaveMask().save_mask(torch.zeros(3), on_empty_mask=mode)
+
+    def test_save_mask_saves_masks_the_same_way_in_every_mode(self):
+        for mask in (torch.ones((2, 3)), torch.ones((2, 2, 3))):
+            for mode in ({"on_empty_mask": "skip"}, {"on_empty_mask": "error"}, {}):
+                with self.subTest(rank=mask.dim(), mode=mode):
+                    with self.assertNoLogs("mask_nodes", level="WARNING"):
+                        result = self.mask_nodes.TP_SaveMask().save_mask(mask, "both_modes", **mode)
+                    self.assertIs(mask, result["result"][0])
+                    self.assertEqual(1 if mask.dim() == 2 else 2, len(result["ui"]["images"]))
+
+    def test_save_mask_empty_option_is_appended_with_matching_defaults(self):
+        node_class = self.mask_nodes.TP_SaveMask
+        input_types = node_class.INPUT_TYPES()
+        self.assertEqual(["mask", "filename_prefix"], list(input_types["required"]))
+        self.assertEqual(["on_empty_mask"], list(input_types["optional"]))
+        choices, options = input_types["optional"]["on_empty_mask"]
+        self.assertEqual(["skip", "error"], list(choices))
+        self.assertEqual("skip", options["default"])
+        self.assertTrue(options["tooltip"].strip())
+        self.assertEqual(
+            options["default"], inspect.signature(node_class.save_mask).parameters["on_empty_mask"].default
+        )
+
     def test_load_mask_returns_single_batch_float_mask_in_zero_to_one_range(self):
         image = Image.fromarray(np.array([[0, 128], [255, 64]], dtype=np.uint8), mode="L")
         image.save(self.input_dir / "mask.png")
@@ -175,6 +232,81 @@ class ImageCropperBehaviorTests(unittest.TestCase):
 
         self.image_cropper = image_cropper
         self.node = image_cropper.NODE_CLASS_MAPPINGS["ImageCropper"]()
+
+    def crop(self, image, **overrides):
+        kwargs = {
+            "enable_fixed_crop": False,
+            "fixed_crop_side": "shortest",
+            "fixed_crop_length": 4,
+            "aspect_ratio": "1:1",
+            "proportional_width": 1,
+            "proportional_height": 1,
+            "alignment": "center",
+            "offset_x": 0,
+            "offset_y": 0,
+            "scale_to_side": "longest",
+            "scale_to_length": 6,
+            "interpolation_mode": "nearest",
+        }
+        kwargs.update(overrides)
+        return self.node.execute(image=image, **kwargs)
+
+    def assert_empty_image_is_skipped(self, **kwargs):
+        with self.assertLogs("image_cropper", level="WARNING") as logs:
+            result = self.crop(None, **kwargs)
+        self.assertEqual((None,), result)
+        self.assertEqual(
+            ["[Image Cropper] image input is empty; crop skipped and no image was output."],
+            [record.getMessage() for record in logs.records],
+        )
+
+    def test_empty_image_is_skipped_by_default(self):
+        self.assert_empty_image_is_skipped()
+
+    def test_empty_image_skip_ignores_other_invalid_inputs(self):
+        self.assert_empty_image_is_skipped(
+            on_empty_image="skip",
+            interpolation_mode="not a mode",
+            aspect_ratio="not a ratio",
+            mask="not a mask",
+        )
+
+    def test_empty_image_error_mode_keeps_the_current_error(self):
+        for mode in ("error", "Skip", "unknown", None, 1):
+            with self.subTest(mode=mode), self.assertNoLogs("image_cropper", level="WARNING"):
+                with self.assertRaisesRegex(TypeError, "object of type 'NoneType' has no len"):
+                    self.crop(None, on_empty_image=mode)
+
+    def test_skip_never_applies_to_malformed_images(self):
+        empty_batch = torch.zeros((0, 2, 2, 3))
+        for mode in ("skip", "error"):
+            with self.subTest(mode=mode), self.assertNoLogs("image_cropper", level="WARNING"):
+                with self.assertRaisesRegex(TypeError, "object of type 'int' has no len"):
+                    self.crop(1, on_empty_image=mode)
+                self.assertIs(empty_batch, self.crop(empty_batch, on_empty_image=mode)[0])
+
+    def test_images_are_cropped_the_same_way_in_every_mode(self):
+        image = torch.rand((2, 4, 6, 3), dtype=torch.float32)
+        with self.assertNoLogs("image_cropper", level="WARNING"):
+            skip, = self.crop(image, on_empty_image="skip")
+            error, = self.crop(image, on_empty_image="error")
+            omitted, = self.crop(image)
+        self.assertEqual((2, 6, 6, 3), tuple(skip.shape))
+        self.assertTrue(torch.equal(skip, error))
+        self.assertTrue(torch.equal(skip, omitted))
+
+    def test_empty_option_is_appended_with_matching_defaults(self):
+        node_class = type(self.node)
+        input_types = node_class.INPUT_TYPES()
+        self.assertEqual(["mask", "on_empty_image"], list(input_types["optional"]))
+        self.assertNotIn("on_empty_image", input_types["required"])
+        choices, options = input_types["optional"]["on_empty_image"]
+        self.assertEqual(["skip", "error"], list(choices))
+        self.assertEqual("skip", options["default"])
+        self.assertTrue(options["tooltip"].strip())
+        self.assertEqual(
+            options["default"], inspect.signature(node_class.execute).parameters["on_empty_image"].default
+        )
 
     def test_center_square_crop_preserves_selected_content(self):
         image = torch.zeros((1, 4, 6, 3), dtype=torch.float32)
