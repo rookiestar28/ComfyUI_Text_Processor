@@ -23,6 +23,7 @@ FORBIDDEN_PUBLIC_TEXT = re.compile(
     r"(?i)(?:[A-Z]:\\|/home/|\.planning|reference/|https?://|api[_-]?key|cookie|secret|token)"
 )
 CANARY = "CANARY-7f3a91"
+NOT_ENCODED = ("", "", "", "off")  # the four appended outputs while no image is connected
 FAILURE_STATUSES = ("empty", "invalid_base64", "too_large", "invalid_image", "pixel_limit", "error")
 
 
@@ -80,7 +81,8 @@ class _NodeCase(unittest.TestCase):
 
     def decode_ok(self, text, **kwargs):
         result = self.run_node(text, **kwargs)
-        image, mask, width, height, loaded, status = result
+        image, mask, width, height, loaded, status = result[:6]
+        self.assertEqual(NOT_ENCODED, result[6:])
         self.assertEqual("ok", status)
         self.assertIs(True, loaded)
         self.assertIsInstance(image, torch.Tensor)
@@ -105,8 +107,9 @@ class _NodeCase(unittest.TestCase):
                 with self.assertLogs(self.module.logger, logging.WARNING) as captured:
                     result = self.node.base64_to_image(*args, on_failure=mode, **kwargs)
                 self.assertEqual([warnings[status]], [record.getMessage() for record in captured.records])
-                self.assertEqual(6, len(result))
-                image, mask, width, height, loaded, got_status = result
+                self.assertEqual(10, len(result))
+                self.assertEqual(NOT_ENCODED, result[6:])
+                image, mask, width, height, loaded, got_status = result[:6]
                 self.assertEqual(status, got_status)
                 self.assertIs(False, loaded)
                 if mode == "skip":
@@ -228,7 +231,7 @@ class Base64ImageDecodeTests(_NodeCase):
         image.putpixel((2, 1), (255, 0, 128))
         text = _encode(_png_needing_padding(image))
         reference = self.decode_ok(text)
-        out_image, out_mask, width, height, _, _ = reference
+        out_image, out_mask, width, height = reference[:4]
         self.assertEqual((3, 2), (width, height))
         self.assertEqual(0.0, float(out_mask.abs().max()))
         self.assertTrue(torch.allclose(out_image[0, 1, 2], torch.tensor([1.0, 0.0, 128 / 255])))
@@ -390,17 +393,17 @@ class Base64ImageFailureTests(_NodeCase):
     def test_argument_absent_defaults_to_skip(self):
         with self.assertLogs(self.module.logger, logging.WARNING) as captured:
             result = self.node.base64_to_image()
-        self.assertEqual((None, None, 0, 0, False, "empty"), result)
+        self.assertEqual((None, None, 0, 0, False, "empty", *NOT_ENCODED), result)
         self.assertEqual(1, len(captured.records))
         with self.assertLogs(self.module.logger, logging.WARNING):
-            self.assertEqual((None, None, 0, 0, False, "empty"), self.node.base64_to_image(base64_text=""))
+            self.assertEqual((None, None, 0, 0, False, "empty", *NOT_ENCODED), self.node.base64_to_image(base64_text=""))
 
     def test_on_failure_unknown_values_select_skip(self):
         for mode in ("other", "PLACEHOLDER", None, 1, True, np.array(["placeholder"])):
             with self.subTest(mode=repr(mode)):
                 with self.assertLogs(self.module.logger, logging.WARNING):
                     result = self.node.base64_to_image("", on_failure=mode)
-                self.assertEqual((None, None, 0, 0, False, "empty"), result)
+                self.assertEqual((None, None, 0, 0, False, "empty", *NOT_ENCODED), result)
 
     def test_decode_rejects_inserted_garbage(self):
         middle = len(self.valid) // 2

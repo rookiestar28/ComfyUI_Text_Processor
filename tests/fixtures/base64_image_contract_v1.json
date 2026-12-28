@@ -8,13 +8,16 @@
     "category": "ComfyUI Text Processor/Image",
     "function": "base64_to_image",
     "output_node": false,
-    "description": "Decodes base64 or data-URI image text into IMAGE and MASK outputs with strict validation and size limits. On failure it warns in the terminal and outputs no image or a placeholder, and never stops the workflow.",
+    "description": "Decodes base64 or data-URI image text into IMAGE and MASK outputs with strict validation and size limits, and encodes a connected image to base64 or data-URI text. On failure it warns in the terminal and never stops the workflow.",
     "search_aliases": [
       "base64 to image",
       "decode base64 image",
       "data uri to image",
       "load image from base64",
-      "base64 image loader"
+      "base64 image loader",
+      "image to base64",
+      "encode image base64",
+      "image to data uri"
     ],
     "required_inputs": [],
     "optional_inputs": [
@@ -31,6 +34,31 @@
         "options": ["skip", "placeholder"],
         "default": "skip",
         "tooltip": "What to output when no image can be decoded. skip: no image, so optional image inputs (such as MiniMax H3 reference images) act as if not connected; nodes that require an image will fail. placeholder: a black 64 x 64 image that any node accepts, but a model treats it as a real image."
+      },
+      {
+        "name": "encode_image",
+        "type": "IMAGE",
+        "tooltip": "Image to give out as base64 text; only the first image of a batch is encoded. Not connected: nothing is encoded."
+      },
+      {
+        "name": "encode_mask",
+        "type": "MASK",
+        "tooltip": "Stored as transparency of encode_image (1 is transparent) in PNG and WEBP; JPEG has none. Used only when encode_image is connected."
+      },
+      {
+        "name": "encode_format",
+        "type": "COMBO",
+        "options": ["PNG", "JPEG", "WEBP"],
+        "default": "PNG",
+        "tooltip": "File format of the encoded image. PNG is lossless."
+      },
+      {
+        "name": "encode_quality",
+        "type": "INT",
+        "default": 95,
+        "min": 1,
+        "max": 100,
+        "tooltip": "Quality of JPEG and WEBP; PNG ignores it."
       }
     ],
     "outputs": [
@@ -63,6 +91,26 @@
         "type": "STRING",
         "name": "status",
         "tooltip": "ok, empty, invalid_base64, too_large, invalid_image, pixel_limit or error."
+      },
+      {
+        "type": "STRING",
+        "name": "base64",
+        "tooltip": "encode_image as base64 text in one line; empty when nothing was encoded."
+      },
+      {
+        "type": "STRING",
+        "name": "data_uri",
+        "tooltip": "The same text with its data:<type>;base64, prefix; empty when nothing was encoded."
+      },
+      {
+        "type": "STRING",
+        "name": "mime_type",
+        "tooltip": "image/png, image/jpeg or image/webp; empty when nothing was encoded."
+      },
+      {
+        "type": "STRING",
+        "name": "encode_status",
+        "tooltip": "off, ok, empty, invalid_image, invalid_mask, invalid_option, too_large or error."
       }
     ]
   },
@@ -73,7 +121,10 @@
     "OPEN_FORMATS": ["PNG", "JPEG", "WEBP", "GIF", "BMP", "TIFF"],
     "ALLOWED_FORMATS": ["PNG", "JPEG", "WEBP", "GIF", "BMP", "TIFF", "MPO"],
     "PLACEHOLDER_SIZE": 64,
-    "FAILURE_MODES": ["skip", "placeholder"]
+    "FAILURE_MODES": ["skip", "placeholder"],
+    "ENCODE_FORMATS": ["PNG", "JPEG", "WEBP"],
+    "DEFAULT_QUALITY": 95,
+    "SIDE_LIMITS": {"JPEG": 65500, "WEBP": 16383}
   },
   "statuses": ["ok", "empty", "invalid_base64", "too_large", "invalid_image", "pixel_limit", "error"],
   "warnings": {
@@ -83,6 +134,19 @@
     "invalid_image": "[Base64 to Image] decoded data is not a valid supported image; no image was decoded.",
     "pixel_limit": "[Base64 to Image] decoded image exceeds the pixel limit; no image was decoded.",
     "error": "[Base64 to Image] unexpected decode failure; no image was decoded."
+  },
+  "encode_statuses": ["off", "ok", "empty", "invalid_image", "invalid_mask", "invalid_option", "too_large", "error"],
+  "encode_warnings": {
+    "empty": "[Base64 to Image] encode_image gave no image; no base64 text was made.",
+    "invalid_image": "[Base64 to Image] encode_image is not a usable image; no base64 text was made.",
+    "invalid_mask": "[Base64 to Image] encode_mask does not fit the image; no base64 text was made.",
+    "invalid_option": "[Base64 to Image] encode_format or encode_quality is not valid; no base64 text was made.",
+    "too_large": "[Base64 to Image] the image exceeds the encoding limits; no base64 text was made.",
+    "error": "[Base64 to Image] unexpected encode failure; no base64 text was made."
+  },
+  "encode_notices": {
+    "batch": "[Base64 to Image] only the first image of the batch was encoded.",
+    "transparency": "[Base64 to Image] JPEG has no transparency; it was dropped."
   },
   "failure_results": {
     "skip": {"image": null, "mask": null, "width": 0, "height": 0, "loaded": false},

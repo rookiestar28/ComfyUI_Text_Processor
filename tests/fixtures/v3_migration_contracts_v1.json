@@ -174,10 +174,10 @@
     },
     "TP_Base64ToImage": {
       "classification": "stateless",
-      "state_seams": ["input_only_image_decode", "optional_console_output"],
+      "state_seams": ["input_only_image_decode", "input_only_image_encode", "optional_console_output"],
       "prototype_eligible": true,
       "selected_prototype": false,
-      "rationale": "Decoded outputs derive only from the input text and the failure-mode choice; terminal warnings retain no state."
+      "rationale": "Decoded outputs derive only from the input text and the failure-mode choice, encoded outputs only from the connected image, mask, format and quality; terminal warnings retain no state."
     },
     "TP_H3ResolutionSelector": {
       "classification": "stateless",

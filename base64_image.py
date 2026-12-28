@@ -1,4 +1,7 @@
-"""Base64 to Image: strict, bounded decoding of base64 image text that never stops a workflow."""
+"""Base64 to Image: strict, bounded decoding of base64 image text, and encoding of an image to it.
+
+Neither direction stops a workflow or influences the result of the other.
+"""
 
 import base64
 import binascii
@@ -18,6 +21,10 @@ logger = logging.getLogger(__name__)
 MAX_INPUT_CHARS = 128 * 1024 * 1024  # raw characters accepted before normalization
 MAX_IMAGE_BYTES = 64 * 1024 * 1024  # exact decoded-byte cap, computed before decoding
 MAX_PIXELS = 8192 * 8192  # header-size pixel cap, independent of Pillow globals
+# The encoder keeps the two caps above as well, so its own decoder accepts every text it gives out. These are
+# the largest sides of the formats, measured with Pillow 12.3.0: larger ones fail inside the codec, and
+# libjpeg also prints to the terminal itself.
+SIDE_LIMITS = {"JPEG": 65500, "WEBP": 16383}
 
 # Guard: an unrestricted Image.open also accepts EPS (which can reach Ghostscript) and other
 # exotic decoders, hence the allow-list plus a post-open check. A multi-picture JPEG opens
@@ -31,6 +38,12 @@ PLACEHOLDER_SIZE = 64  # side of the black placeholder
 # image input conditions the generation, while ComfyUI's MiniMax H3 nodes skip a None
 # reference image as if the slot were not connected. Do not make "placeholder" the default.
 FAILURE_MODES = ("skip", "placeholder")  # on_failure choices; the first is the default
+ENCODE_FORMATS = ("PNG", "JPEG", "WEBP")  # the first is the default
+DEFAULT_QUALITY = 95
+_MIME_TYPES = {"PNG": "image/png", "JPEG": "image/jpeg", "WEBP": "image/webp"}
+# Guard: an unconnected optional input is left out of the call, while a connected node that gave nothing
+# hands over None. A default of None would print a warning in every workflow that only decodes.
+_NOT_CONNECTED = object()
 
 _ASCII_WHITESPACE = str.maketrans("", "", " \t\r\n\f\v")
 _SUBTYPE_CHARS = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.+-")
@@ -45,6 +58,20 @@ _WARNINGS = {
     "invalid_image": "[Base64 to Image] decoded data is not a valid supported image; no image was decoded.",
     "pixel_limit": "[Base64 to Image] decoded image exceeds the pixel limit; no image was decoded.",
     "error": "[Base64 to Image] unexpected decode failure; no image was decoded.",
+}
+
+# Its own table: four codes exist in both directions with different texts.
+_ENCODE_WARNINGS = {
+    "empty": "[Base64 to Image] encode_image gave no image; no base64 text was made.",
+    "invalid_image": "[Base64 to Image] encode_image is not a usable image; no base64 text was made.",
+    "invalid_mask": "[Base64 to Image] encode_mask does not fit the image; no base64 text was made.",
+    "invalid_option": "[Base64 to Image] encode_format or encode_quality is not valid; no base64 text was made.",
+    "too_large": "[Base64 to Image] the image exceeds the encoding limits; no base64 text was made.",
+    "error": "[Base64 to Image] unexpected encode failure; no base64 text was made.",
+}
+_ENCODE_NOTICES = {
+    "batch": "[Base64 to Image] only the first image of the batch was encoded.",
+    "transparency": "[Base64 to Image] JPEG has no transparency; it was dropped.",
 }
 
 
@@ -157,6 +184,120 @@ def _failure_result(status, placeholder):
     return (None, None, 0, 0, False, status)
 
 
+def _is_blank(text):
+    """No text at all, or nothing but the ASCII white space that the decoder removes."""
+    return text is None or (isinstance(text, str) and not text.translate(_ASCII_WHITESPACE))
+
+
+def _first_image(image):
+    """The first image as a height x width x channels tensor, and how many images there were."""
+    if image is None:
+        raise _Failure("empty")
+    # Integer images are refused: 0..255 values would be clipped to 0..1 and come out almost white.
+    if not isinstance(image, torch.Tensor) or not image.is_floating_point() or image.ndim not in (3, 4):
+        raise _Failure("invalid_image")
+    count = 1
+    if image.ndim == 4:
+        count = image.shape[0]
+        if count == 0:
+            raise _Failure("empty")
+        image = image[0]
+    height, width, channels = image.shape
+    if height == 0 or width == 0 or channels not in (1, 3, 4):
+        raise _Failure("invalid_image")
+    return image, count
+
+
+def _unit_values(tensor):
+    """The tensor on the CPU, within 0..1: NaN and -inf become 0, +inf becomes 1. The input stays as it is."""
+    values = tensor.detach().to(device="cpu", dtype=torch.float32).numpy()
+    return np.clip(np.nan_to_num(values, nan=0.0, posinf=1.0, neginf=0.0), 0.0, 1.0)
+
+
+def _bytes_of(values):
+    return np.ascontiguousarray(np.rint(values * 255.0).astype(np.uint8))
+
+
+def _alpha_of(mask, height, width):
+    """The transparency channel of a mask, where 1 means transparent."""
+    if (
+        not isinstance(mask, torch.Tensor)
+        or not (mask.is_floating_point() or mask.dtype == torch.bool)
+        or mask.ndim not in (2, 3)
+    ):
+        raise _Failure("invalid_mask")
+    if mask.ndim == 3:
+        if mask.shape[0] == 0:
+            raise _Failure("invalid_mask")
+        mask = mask[0]
+    if tuple(mask.shape) != (height, width):
+        raise _Failure("invalid_mask")  # never a guessed transparency
+    # IMPORTANT: clean the mask before inverting it, so that NaN means opaque and not transparent.
+    return _bytes_of(1.0 - _unit_values(mask))
+
+
+def _encoded_bytes(image, mask, encode_format, encode_quality):
+    """Returns the file bytes and the notices to print."""
+    if not isinstance(encode_format, str) or encode_format not in ENCODE_FORMATS:
+        raise _Failure("invalid_option")
+    if not isinstance(encode_quality, int) or isinstance(encode_quality, bool) or not 1 <= encode_quality <= 100:
+        raise _Failure("invalid_option")
+    image, count = _first_image(image)
+    height, width, channels = image.shape
+    # Before any conversion, which would take memory for a picture that cannot be written.
+    side_limit = SIDE_LIMITS.get(encode_format)
+    if width * height > MAX_PIXELS or (side_limit is not None and max(width, height) > side_limit):
+        raise _Failure("too_large")
+
+    pixels = _bytes_of(_unit_values(image))
+    if mask is not None:
+        alpha = _alpha_of(mask, height, width)
+        colors = pixels[:, :, :1] if channels == 1 else pixels[:, :, :3]  # a fourth channel is replaced
+        pixels = np.ascontiguousarray(np.dstack((colors, alpha)))
+    elif channels == 1:
+        pixels = pixels[:, :, 0]
+    picture = Image.fromarray(pixels)  # L, LA, RGB or RGBA, by the number of channels
+
+    notices = ["batch"] if count > 1 else []
+    options = {}
+    if encode_format == "JPEG":
+        if picture.mode in ("LA", "RGBA"):
+            if picture.getchannel("A").getextrema()[0] < 255:
+                notices.append("transparency")
+            picture = picture.convert(picture.mode[:-1])
+    elif encode_format == "WEBP" and picture.mode in ("L", "LA"):
+        picture = picture.convert("RGB" if picture.mode == "L" else "RGBA")
+    if encode_format != "PNG":
+        options["quality"] = encode_quality
+    buffer = io.BytesIO()
+    picture.save(buffer, encode_format, **options)  # no metadata is passed
+    data = buffer.getvalue()
+    if len(data) > MAX_IMAGE_BYTES:
+        raise _Failure("too_large")
+    return data, notices
+
+
+def _encode_outputs(image, mask, encode_format, encode_quality):
+    """The outputs base64, data_uri, mime_type and encode_status; an Exception never leaves."""
+    if image is _NOT_CONNECTED:
+        return ("", "", "", "off")
+    try:
+        data, notices = _encoded_bytes(image, mask, encode_format, encode_quality)
+        text = base64.b64encode(data).decode("ascii")
+        mime = _MIME_TYPES[encode_format]
+        outputs = (text, f"data:{mime};base64,{text}", mime, "ok")
+    except _Failure as failure:
+        status = failure.status
+    except Exception:
+        status = "error"
+    else:
+        for notice in notices:
+            logger.warning(_ENCODE_NOTICES[notice])
+        return outputs
+    logger.warning(_ENCODE_WARNINGS[status])
+    return ("", "", "", status)
+
+
 class Base64ToImage:
     @classmethod
     def INPUT_TYPES(cls):
@@ -186,11 +327,47 @@ class Base64ToImage:
                         ),
                     },
                 ),
+                "encode_image": (
+                    "IMAGE",
+                    {
+                        "tooltip": (
+                            "Image to give out as base64 text; only the first image of a batch is encoded. Not "
+                            "connected: nothing is encoded."
+                        ),
+                    },
+                ),
+                "encode_mask": (
+                    "MASK",
+                    {
+                        "tooltip": (
+                            "Stored as transparency of encode_image (1 is transparent) in PNG and WEBP; JPEG has "
+                            "none. Used only when encode_image is connected."
+                        ),
+                    },
+                ),
+                "encode_format": (
+                    list(ENCODE_FORMATS),
+                    {
+                        "default": ENCODE_FORMATS[0],
+                        "tooltip": "File format of the encoded image. PNG is lossless.",
+                    },
+                ),
+                "encode_quality": (
+                    "INT",
+                    {
+                        "default": DEFAULT_QUALITY,
+                        "min": 1,
+                        "max": 100,
+                        "tooltip": "Quality of JPEG and WEBP; PNG ignores it.",
+                    },
+                ),
             }
         }
 
-    RETURN_TYPES = ("IMAGE", "MASK", "INT", "INT", "BOOLEAN", "STRING")
-    RETURN_NAMES = ("image", "mask", "width", "height", "loaded", "status")
+    RETURN_TYPES = ("IMAGE", "MASK", "INT", "INT", "BOOLEAN", "STRING", "STRING", "STRING", "STRING", "STRING")
+    RETURN_NAMES = (
+        "image", "mask", "width", "height", "loaded", "status", "base64", "data_uri", "mime_type", "encode_status",
+    )
     OUTPUT_TOOLTIPS = (
         "Decoded image as a single-frame RGB image batch. When nothing was decoded: no image (skip) or a "
         "black 64 x 64 placeholder (placeholder).",
@@ -202,13 +379,17 @@ class Base64ToImage:
         "nothing was decoded.",
         "True when an image was decoded; False otherwise.",
         "ok, empty, invalid_base64, too_large, invalid_image, pixel_limit or error.",
+        "encode_image as base64 text in one line; empty when nothing was encoded.",
+        "The same text with its data:<type>;base64, prefix; empty when nothing was encoded.",
+        "image/png, image/jpeg or image/webp; empty when nothing was encoded.",
+        "off, ok, empty, invalid_image, invalid_mask, invalid_option, too_large or error.",
     )
     FUNCTION = "base64_to_image"
     CATEGORY = "ComfyUI Text Processor/Image"
     DESCRIPTION = (
         "Decodes base64 or data-URI image text into IMAGE and MASK outputs with strict validation and size "
-        "limits. On failure it warns in the terminal and outputs no image or a placeholder, and never stops "
-        "the workflow."
+        "limits, and encodes a connected image to base64 or data-URI text. On failure it warns in the terminal "
+        "and never stops the workflow."
     )
     SEARCH_ALIASES = [
         "base64 to image",
@@ -216,9 +397,22 @@ class Base64ToImage:
         "data uri to image",
         "load image from base64",
         "base64 image loader",
+        "image to base64",
+        "encode image base64",
+        "image to data uri",
     ]
 
-    def base64_to_image(self, base64_text=None, on_failure="skip"):
+    def base64_to_image(self, base64_text=None, on_failure="skip", encode_image=_NOT_CONNECTED, encode_mask=None,
+                        encode_format=ENCODE_FORMATS[0], encode_quality=DEFAULT_QUALITY):
+        # IMPORTANT: the encode values are appended here only, never in _failure_result: Advanced Image Loader
+        # uses that helper and appends its own output.
+        return (
+            *self._decoded_outputs(base64_text, on_failure, encode_image is not _NOT_CONNECTED),
+            *_encode_outputs(encode_image, encode_mask, encode_format, encode_quality),
+        )
+
+    @staticmethod
+    def _decoded_outputs(base64_text, on_failure, encoding):
         # Type check first so an odd value cannot raise inside the comparison.
         placeholder = isinstance(on_failure, str) and on_failure == "placeholder"
         # Guard (owner requirement): this node must never raise. ComfyUI ends the whole prompt when
@@ -234,7 +428,9 @@ class Base64ToImage:
             status = failure.status
         except Exception:
             status = "error"
-        logger.warning(_WARNINGS[status])
+        # A node used only to encode has no text to decode; that is no news for the terminal.
+        if not (encoding and status == "empty" and _is_blank(base64_text)):
+            logger.warning(_WARNINGS[status])
         return _failure_result(status, placeholder)
 
 

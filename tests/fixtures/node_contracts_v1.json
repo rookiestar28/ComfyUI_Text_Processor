@@ -439,7 +439,11 @@
       "required": [],
       "optional": [
         {"name": "base64_text", "type": "STRING", "default": "", "widget": true},
-        {"name": "on_failure", "type": "COMBO", "default": "skip", "widget": true}
+        {"name": "on_failure", "type": "COMBO", "default": "skip", "widget": true},
+        {"name": "encode_image", "type": "IMAGE", "default": null, "widget": false},
+        {"name": "encode_mask", "type": "MASK", "default": null, "widget": false},
+        {"name": "encode_format", "type": "COMBO", "default": "PNG", "widget": true},
+        {"name": "encode_quality", "type": "INT", "default": 95, "widget": true}
       ],
       "hidden": [],
       "outputs": [
@@ -448,7 +452,11 @@
         {"index": 2, "type": "INT", "name": "width"},
         {"index": 3, "type": "INT", "name": "height"},
         {"index": 4, "type": "BOOLEAN", "name": "loaded"},
-        {"index": 5, "type": "STRING", "name": "status"}
+        {"index": 5, "type": "STRING", "name": "status"},
+        {"index": 6, "type": "STRING", "name": "base64"},
+        {"index": 7, "type": "STRING", "name": "data_uri"},
+        {"index": 8, "type": "STRING", "name": "mime_type"},
+        {"index": 9, "type": "STRING", "name": "encode_status"}
       ],
       "output_node": false,
       "function": "base64_to_image",

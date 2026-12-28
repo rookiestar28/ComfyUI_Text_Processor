@@ -788,10 +788,10 @@
       "sha256": "64cf8945febf42b3cbeea45f450260211d764a9e695c1c410daeb0ae1bff0685", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
     },
     "node_contracts_v1.json": {
-      "sha256": "ee177bf53de5c183d4b359261ac3c02ee2fc2b8f8ba96b5f23e878df86d018dd", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+      "sha256": "ac3cd77ab25957cbbd2b2ab3f7bbf414abc832fd5f22245d10137e47df762276", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
     },
     "node_help_host_contracts_v1.json": {
-      "sha256": "949d7e8bdb0527c12476b071b0deaef65792d0657f3df1938b85e6ee628c608e", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+      "sha256": "facd733af3f08b8f601f8f32f484f33cce83eaef999c7106044dba0fcf767b8f", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
     },
     "h3_resolution_selector_contract_v1.json": {
       "sha256": "0816644d0c113fa3a16ec15c6ac0749fa34c1a3d7b506f0a59c53e05f7043d26", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
@@ -800,13 +800,13 @@
       "sha256": "a02604daca4b71316a3cf291026c09c5df5289b9fa819f68d97a84d18f29def6", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
     },
     "base64_image_contract_v1.json": {
-      "sha256": "bce554d5ae91a91601f523ef19dfc3a1163067db35d34c1c5da3e8fa8cf61193", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+      "sha256": "45fd1409bddb07c6e0cac3c58135c011eae5b90e2235cb2a98d5d9d02954f5ad", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
     },
     "split_string_contract_v1.json": {
       "sha256": "e3d51c97f3f6f6beeab7e9f9b56deaf28918b5629dea99a8acfc088300724a4b", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
     },
     "v3_migration_contracts_v1.json": {
-      "sha256": "29bc303a74b067f85e89e21708d023b264e244ec12cc2b4889cf1437b9cc38b2", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+      "sha256": "3af5dd3453f8195886732f73a4c294c269bda8fb535ad6d45e7bb8a456464a5a", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
     },
     "v3_text_input_workflows_v1.json": {
       "sha256": "2f7889b041a0ac3573b27e60aaec70e3fe2fe2cd081fc1421155da0136ac922b", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"

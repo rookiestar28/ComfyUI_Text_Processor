@@ -179,9 +179,9 @@ class AdvancedImageLoaderContractTests(_LoaderCase):
 
     def test_outputs_match_base64_to_image(self):
         base = importlib.import_module("base64_image").Base64ToImage
-        # The loader appends filename; the six outputs before it stay those of Base64 to Image.
-        self.assertEqual(base.RETURN_TYPES, self.node_class.RETURN_TYPES[:6])
-        self.assertEqual(base.RETURN_NAMES, self.node_class.RETURN_NAMES[:6])
+        # Each node appends its own outputs; the first six stay the same on both.
+        self.assertEqual(base.RETURN_TYPES[:6], self.node_class.RETURN_TYPES[:6])
+        self.assertEqual(base.RETURN_NAMES[:6], self.node_class.RETURN_NAMES[:6])
 
     def test_empty_choice_is_first_without_any_file_or_folder(self):
         self.assertEqual([""], self.node_class.INPUT_TYPES()["required"]["image"][0])
