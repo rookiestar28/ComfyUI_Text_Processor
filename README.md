@@ -10,6 +10,17 @@ An advanced automation toolkit with 23 production nodes for text processing, reu
 
 <details>
 
+<summary><strong>Wildcard names with underscores now expand</strong></summary>
+
+- Fixed: a wildcard file whose name or folder contains an underscore, such as
+  `__hair_color__`, was listed but stayed as written.
+- **Changed results:** a saved prompt that names such a file now expands it, and
+  later random picks in the same text can then differ for the same seed.
+
+</details>
+
+<details>
+
 <summary><strong>Load Image Batch advances on every prompt and accepts linked inputs</strong></summary>
 
 - Fixed: in `incremental_image` mode, queuing the same prompt again returned the
@@ -494,6 +505,8 @@ Generate rich, dynamic prompts using wildcard syntax (e.g., `__style__`) and ran
     The dropdown menu includes a special **"Random"** option. When selected, it picks a random wildcard file from your collection for that specific slot, adding an extra layer of surprise.
 * **Recursive Generation**:
     Fully supports nested wildcards (e.g., a wildcard file containing other `__wildcards__`), up to 10 nested levels.
+* **Names with Underscores**:
+    File and folder names may contain single underscores, such as `__hair_color__`. `__` marks where a name starts and ends, so a name that starts or ends with an underscore, or has two in a row, cannot be used. When a name with an underscore has no file, it stays as written; a second name after it in the same text can then stay as written too.
 * **Bounded Expansion**:
     Wildcard files that refer back to themselves cannot hang a run. Each expansion is limited to 1,000 wildcard lookups or choices and 65,536 inserted characters; anything beyond that stays as written, and the same seed always gives the same result.
 * **Independent Seeds**:

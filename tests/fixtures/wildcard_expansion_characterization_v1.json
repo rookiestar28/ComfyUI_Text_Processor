@@ -1,5 +1,5 @@
 {
-  "description": "Wildcard expansion outputs generated from the code before cyclic-expansion bounds; outputs within the bounds must stay byte-identical.",
+  "description": "Wildcard expansion outputs generated from the code before cyclic-expansion bounds; outputs within the bounds must stay byte-identical. Value node|12345 was regenerated when names with underscores began to expand (__example_format__).",
   "outputs": {
     "files|0": "light violet blue sky",
     "files|1": "blue red sky",
@@ -7,7 +7,7 @@
     "files|7": "teal blue sky",
     "node|0": "{x|z} teal plain wall cat cat and red and light violet __chain/c41__ step40 step39 step38 step37 step36 step35 step34 step33 step32 step31 step30 __missing__ and __empty__ end step48 step47 step46 step45 plain text dark plain wall red __chain/c11__ step10 step9 step8 step7 step6 step5 step4 step3 step2 step1 step0 pale violet fox",
     "node|1": "{x|y} red plain wall wolf cat and light violet and light violet __chain/c45__ step44 step43 step42 step41 step40 step39 step38 step37 step36 step35 step34 __missing__ and __empty__ end step48 step47 step46 step45 plain text light violet red sky teal __chain/c11__ step10 step9 step8 step7 step6 step5 step4 step3 step2 step1 step0 teal fox",
-    "node|12345": "{x|z} blue plain wall blue fox cat and pale violet and pale violet __example_format__ __missing__ and __empty__ end step48 step47 step46 step45 plain text teal red sky light violet __chain/c11__ step10 step9 step8 step7 step6 step5 step4 step3 step2 step1 step0 blue fox",
+    "node|12345": "{x|z} blue plain wall blue fox cat and pale violet and pale violet Flat-Headed Cat __missing__ and __empty__ end step48 step47 step46 step45 plain text teal red sky light violet __chain/c11__ step10 step9 step8 step7 step6 step5 step4 step3 step2 step1 step0 blue fox",
     "node|7": "{x|z} light violet b and e wolf red fox and pale violet and teal __chain/c38__ step37 step36 step35 step34 step33 step32 step31 step30 step29 step28 step27 __missing__ and __empty__ end step48 step47 step46 step45 plain text pale violet blue sky red __chain/c11__ step10 step9 step8 step7 step6 step5 step4 step3 step2 step1 step0 wolf",
     "options|0": "b c",
     "options|1": "a red",

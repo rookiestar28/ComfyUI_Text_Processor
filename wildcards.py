@@ -103,11 +103,12 @@ MAX_WILDCARD_EXPANSION_CHARS = 65536
 class _ExpansionBudget:
     """Shared limits for one top-level expansion; exhaustion is permanent."""
 
-    __slots__ = ("steps", "chars", "exhausted")
+    __slots__ = ("steps", "chars", "misses", "exhausted")
 
     def __init__(self):
         self.steps = MAX_WILDCARD_EXPANSIONS
         self.chars = MAX_WILDCARD_EXPANSION_CHARS
+        self.misses = MAX_WILDCARD_EXPANSIONS  # underscore names whose lookup finds nothing
         self.exhausted = False
 
     def take_step(self):
@@ -152,38 +153,33 @@ def process_random_options(text, seed, recursion_depth=0, *, _budget=None):
 
     return re.sub(r'\{([^{}]+)\}', replace_options, text)
 
+def _read_wildcard_lines(wildcard_name):
+    """The usable lines of a wildcard file, or an empty list when there is nothing to choose from."""
+    try:
+        file_path = resolve_wildcard_path(wildcard_name)
+        if not file_path:
+            return []
+        with open(file_path, 'r', encoding='utf-8') as f:
+            return [line.strip() for line in f.readlines() if line.strip()]
+    except (OSError, ValueError):  # unreadable or not UTF-8; recursion stays outside this guard
+        return []
+
+
 def find_and_replace_wildcards(prompt, offset_seed, debug=False, recursion_depth=0, *, _budget=None):
     """Handle __wildcard__ syntax."""
     if recursion_depth > 10:
         return prompt
     budget = _budget if _budget is not None else _ExpansionBudget()
-    regex_pattern = r'__([^_\\/][^__]*?)__'
 
     wildcard_count = 0
 
-    def replacement_func(match):
+    def choose(lines, literal):
         nonlocal wildcard_count
-        if not budget.take_step():
-            return match.group(0)
-        wildcard_name = match.group(1)
-
-        file_path = resolve_wildcard_path(wildcard_name)
-        if not file_path:
-            return match.group(0)
-        try:
-            with open(file_path, 'r', encoding='utf-8') as f:
-                lines = [line.strip() for line in f.readlines() if line.strip()]
-        except (OSError, UnicodeError):
-            # Unreadable files keep their literal token; recursion stays outside this guard.
-            return match.group(0)
-        if not lines:
-            return match.group(0)
-
         match_seed = offset_seed + wildcard_count
         match_rng = random.Random(match_seed)
         selected = match_rng.choice(lines)
         if not budget.take_chars(selected):
-            return match.group(0)
+            return literal
 
         wildcard_count += 1
 
@@ -191,7 +187,50 @@ def find_and_replace_wildcards(prompt, offset_seed, debug=False, recursion_depth
             return process_wildcard_syntax(selected, match_seed, debug, recursion_depth + 1, _budget=budget)
         return selected
 
-    return re.sub(regex_pattern, replacement_func, prompt)
+    def replace_plain(wildcard_name):
+        """A name without an underscore takes its markers whether or not it expands."""
+        literal = f"__{wildcard_name}__"
+        if not budget.take_step():
+            return literal
+        lines = _read_wildcard_lines(wildcard_name)
+        return choose(lines, literal) if lines else literal
+
+    def replace_underscored(wildcard_name):
+        """Returns None, so that nothing is taken, when there is no file to expand."""
+        if budget.exhausted or budget.misses < 1 or _normalize_wildcard_name(wildcard_name) is None:
+            return None
+        lines = _read_wildcard_lines(wildcard_name)
+        if not lines:
+            budget.misses -= 1
+            return None
+        literal = f"__{wildcard_name}__"
+        return choose(lines, literal) if budget.take_step() else literal
+
+    pieces = []
+    done = position = 0
+    while True:
+        opening = prompt.find("__", position)
+        if opening < 0:
+            break
+        start = opening + 2
+        if start >= len(prompt) or prompt[start] in "_\\/":
+            position = opening + 1
+            continue
+        closing = prompt.find("__", start + 1)
+        if closing < 0:
+            break
+        name = prompt[start:closing]
+        replacement = replace_underscored(name) if "_" in name else replace_plain(name)
+        if replacement is None:
+            # CRITICAL: leave the closing marker: it may open the next name, as in "__a_b c__color__".
+            # A miss is counted apart from the budget, or output near the limit would change.
+            position = start
+            continue
+        pieces.append(prompt[done:opening])
+        pieces.append(replacement)
+        done = position = closing + 2
+    pieces.append(prompt[done:])
+    return "".join(pieces)
 
 def process_wildcard_syntax(text, seed, debug=False, recursion_depth=0, *, _budget=None):
     """Main processing pipeline."""
