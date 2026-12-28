@@ -488,16 +488,22 @@
       ],
       "optional": [
         {"name": "base64_text", "type": "STRING", "default": "", "widget": true},
-        {"name": "on_failure", "type": "COMBO", "default": "skip", "widget": true}
+        {"name": "on_failure", "type": "COMBO", "default": "skip", "widget": true},
+        {"name": "folder_path", "type": "STRING", "default": "", "widget": true},
+        {"name": "folder_order", "type": "COMBO", "default": "random", "widget": true},
+        {"name": "folder_restart", "type": "INT", "default": 0, "widget": true}
       ],
-      "hidden": [],
+      "hidden": [
+        {"name": "unique_id", "type": "UNIQUE_ID", "default": null, "widget": false}
+      ],
       "outputs": [
         {"index": 0, "type": "IMAGE", "name": "image"},
         {"index": 1, "type": "MASK", "name": "mask"},
         {"index": 2, "type": "INT", "name": "width"},
         {"index": 3, "type": "INT", "name": "height"},
         {"index": 4, "type": "BOOLEAN", "name": "loaded"},
-        {"index": 5, "type": "STRING", "name": "status"}
+        {"index": 5, "type": "STRING", "name": "status"},
+        {"index": 6, "type": "STRING", "name": "filename"}
       ],
       "output_node": false,
       "function": "load_image",

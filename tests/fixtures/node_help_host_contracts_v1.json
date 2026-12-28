@@ -2,9 +2,10 @@
   "schema_version": 1,
   "web_directory": "./web",
   "expected_node_count": 23,
-  "expected_visible_input_count": 175,
+  "expected_visible_input_count": 178,
   "excluded_hidden_inputs": {
-    "AdvancedImageSaver": ["prompt", "extra_pnginfo"]
+    "AdvancedImageSaver": ["prompt", "extra_pnginfo"],
+    "TP_AdvancedImageLoader": ["unique_id"]
   },
   "rich_help_node_ids": [
     "AddTextToImage",

@@ -107,12 +107,12 @@ class _LoaderCase(unittest.TestCase):
     def load_ok(self, **inputs):
         with self.assertNoLogs(self.module.logger, logging.WARNING):
             result = self.node.load_image(**inputs)
-        self.assertEqual((True, "ok"), result[4:])
+        self.assertEqual((True, "ok"), result[4:6])
         return result
 
     def assert_same_result(self, expected, actual):
-        self.assertEqual(len(expected), len(actual))
-        self.assertEqual(expected[2:], actual[2:])
+        """Compares the six outputs that Base64 to Image also has."""
+        self.assertEqual(expected[2:6], actual[2:6])
         for left, right in zip(expected[:2], actual[:2]):
             if left is None:
                 self.assertIsNone(right)
@@ -129,7 +129,8 @@ class _LoaderCase(unittest.TestCase):
                 [_contract()["warnings"][status]], [record.getMessage() for record in captured.records]
             )
             self.assertIsNone(captured.records[0].exc_info)
-            self.assertEqual((False, status), result[4:])
+            self.assertEqual(7, len(result))
+            self.assertEqual((False, status), result[4:6])
             if mode == "skip":
                 self.assertEqual((None, None, 0, 0), result[:4])
             else:
@@ -149,7 +150,8 @@ class AdvancedImageLoaderContractTests(_LoaderCase):
         self.put("nested/c.png", b"")
         input_types = self.node_class.INPUT_TYPES()
 
-        self.assertEqual(["required", "optional"], list(input_types))
+        self.assertEqual(["required", "optional", "hidden"], list(input_types))
+        self.assertEqual(expected["hidden"], input_types["hidden"])
         for group in ("required", "optional"):
             self.assertEqual([item["name"] for item in expected[group]], list(input_types[group]))
             for item in expected[group]:
@@ -164,7 +166,7 @@ class AdvancedImageLoaderContractTests(_LoaderCase):
 
         self.assertEqual(expected["output_types"], list(self.node_class.RETURN_TYPES))
         self.assertEqual(expected["output_names"], list(self.node_class.RETURN_NAMES))
-        self.assertEqual(6, len(self.node_class.OUTPUT_TOOLTIPS))
+        self.assertEqual(7, len(self.node_class.OUTPUT_TOOLTIPS))
         for status in ("ok", *json.loads(text)["warnings"]):
             self.assertIn(status, self.node_class.OUTPUT_TOOLTIPS[5])
         self.assertEqual("load_image", self.node_class.FUNCTION)
@@ -177,8 +179,9 @@ class AdvancedImageLoaderContractTests(_LoaderCase):
 
     def test_outputs_match_base64_to_image(self):
         base = importlib.import_module("base64_image").Base64ToImage
-        self.assertEqual(base.RETURN_TYPES, self.node_class.RETURN_TYPES)
-        self.assertEqual(base.RETURN_NAMES, self.node_class.RETURN_NAMES)
+        # The loader appends filename; the six outputs before it stay those of Base64 to Image.
+        self.assertEqual(base.RETURN_TYPES, self.node_class.RETURN_TYPES[:6])
+        self.assertEqual(base.RETURN_NAMES, self.node_class.RETURN_NAMES[:6])
 
     def test_empty_choice_is_first_without_any_file_or_folder(self):
         self.assertEqual([""], self.node_class.INPUT_TYPES()["required"]["image"][0])
@@ -454,7 +457,7 @@ class AdvancedImageLoaderContainmentTests(_LoaderCase):
                     finally:
                         for patcher in reversed(patchers):
                             patcher.stop()
-                self.assertEqual((None, None, 0, 0, False, "file_not_found"), result)
+                self.assertEqual((None, None, 0, 0, False, "file_not_found", ""), result)
                 self.assertEqual("file_not_found", changed)
                 self.assertFalse([spy for spy in spies if spy.called])
                 warning.assert_called_once_with(self.module._WARNINGS["file_not_found"])

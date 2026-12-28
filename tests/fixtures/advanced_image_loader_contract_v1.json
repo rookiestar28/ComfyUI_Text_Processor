@@ -9,11 +9,12 @@
         "type": "COMBO",
         "choices": [
           "upload",
-          "base64"
+          "base64",
+          "folder"
         ],
         "options": {
           "default": "upload",
-          "tooltip": "Where the image comes from. upload: the file selected in image. base64: the text in base64_text. The other input is ignored."
+          "tooltip": "Where the image comes from. upload: the file selected in image. base64: the text in base64_text. folder: the next image in folder_path. The inputs of the other modes are ignored."
         }
       },
       {
@@ -47,6 +48,37 @@
           "default": "skip",
           "tooltip": "What to output when no image can be loaded. skip: no image, so optional image inputs act as if not connected; nodes that require an image may fail. placeholder: a black 64 x 64 image that any node accepts, but a model treats it as a real image."
         }
+      },
+      {
+        "name": "folder_path",
+        "type": "STRING",
+        "options": {
+          "default": "",
+          "multiline": false,
+          "tooltip": "Folder with images, used when input_mode is folder: a name below the ComfyUI input folder, such as cats or cats/2026 [output], or a folder inside input, output, temp or TEXT_PROCESSOR_IMAGE_FOLDERS. Subfolders are not searched."
+        }
+      },
+      {
+        "name": "folder_order",
+        "type": "COMBO",
+        "choices": [
+          "random",
+          "sequential"
+        ],
+        "options": {
+          "default": "random",
+          "tooltip": "random: every image once, in random order, before any comes again. sequential: by file name, with numbers by value."
+        }
+      },
+      {
+        "name": "folder_restart",
+        "type": "INT",
+        "options": {
+          "default": 0,
+          "min": 0,
+          "max": 2147483647,
+          "tooltip": "Change this number to start the folder over."
+        }
       }
     ],
     "output_types": [
@@ -55,6 +87,7 @@
       "INT",
       "INT",
       "BOOLEAN",
+      "STRING",
       "STRING"
     ],
     "output_names": [
@@ -63,16 +96,22 @@
       "width",
       "height",
       "loaded",
-      "status"
-    ]
+      "status",
+      "filename"
+    ],
+    "hidden": {
+      "unique_id": "UNIQUE_ID"
+    }
   },
   "warnings": {
-    "empty": "[Advanced Image Loader] no file is selected or base64_text is empty; no image was loaded.",
+    "empty": "[Advanced Image Loader] no file is selected, or base64_text or folder_path is empty; no image was loaded.",
     "file_not_found": "[Advanced Image Loader] the selected file was not found in the ComfyUI folders; no image was loaded.",
     "invalid_base64": "[Advanced Image Loader] base64_text is not valid base64 image data; no image was loaded.",
     "too_large": "[Advanced Image Loader] the input exceeds the size limit; no image was loaded.",
     "invalid_image": "[Advanced Image Loader] the data is not a valid supported image; no image was loaded.",
     "pixel_limit": "[Advanced Image Loader] the image exceeds the pixel limit; no image was loaded.",
-    "error": "[Advanced Image Loader] unexpected load failure; no image was loaded."
+    "error": "[Advanced Image Loader] unexpected load failure; no image was loaded.",
+    "folder_not_found": "[Advanced Image Loader] the folder is missing, unreadable or not allowed; no image was loaded.",
+    "no_images": "[Advanced Image Loader] the folder holds no image file; no image was loaded."
   }
 }

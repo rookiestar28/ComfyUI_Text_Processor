@@ -231,8 +231,8 @@ class V3MigrationContractTests(unittest.TestCase):
         self.assertEqual(
             {
                 "stateless": 13,
-                "external_stateful": 4,
-                "class_stateful": 2,
+                "external_stateful": 3,
+                "class_stateful": 3,
                 "instance_stateful": 4,
             },
             dict(counts),

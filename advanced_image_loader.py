@@ -1,8 +1,12 @@
-"""Advanced Image Loader: one image from an uploaded file or base64 text; never stops a workflow."""
+"""Advanced Image Loader: one image from an uploaded file, base64 text or a folder; never stops a workflow."""
 
 import hashlib
 import logging
 import os
+import random
+import re
+import threading
+from collections import OrderedDict
 
 import folder_paths
 import numpy as np
@@ -18,6 +22,7 @@ try:
         _payload_from_text,
         _pixels_from_bytes,
     )
+    from .image_folders import AllowedFolders, FolderRefused, resolve_file, resolve_folder
     from .image_folders import is_refused_by_text as _is_refused_by_text
 except ImportError:
     # IMPORTANT: retain direct-module discovery for the repository's unittest lane.
@@ -30,12 +35,17 @@ except ImportError:
         _payload_from_text,
         _pixels_from_bytes,
     )
+    from image_folders import AllowedFolders, FolderRefused, resolve_file, resolve_folder
     from image_folders import is_refused_by_text as _is_refused_by_text
 
 logger = logging.getLogger(__name__)
 
-INPUT_MODES = ("upload", "base64")  # the first is the default; append later modes, never reorder
+INPUT_MODES = ("upload", "base64", "folder")  # the first is the default; append later modes, never reorder
 NO_FILE = ""  # first image choice, so that base64 mode needs no file in the input folder
+FOLDER_ORDERS = ("random", "sequential")  # the first is the default
+MAX_FOLDER_RESTART = 0x7FFFFFFF
+_MAX_PROGRESS = 256  # loader positions kept in memory; the least recently used one is dropped first
+_RANDOM = random.SystemRandom()  # never the global generator: other nodes seed it
 
 # File types of the decoder's allow-list; the list is only a convenience, the decoder still decides.
 _IMAGE_EXTENSIONS = (
@@ -43,7 +53,8 @@ _IMAGE_EXTENSIONS = (
 )
 
 _WARNINGS = {
-    "empty": "[Advanced Image Loader] no file is selected or base64_text is empty; no image was loaded.",
+    "empty": "[Advanced Image Loader] no file is selected, or base64_text or folder_path is empty; "
+    "no image was loaded.",
     "file_not_found": "[Advanced Image Loader] the selected file was not found in the ComfyUI folders; "
     "no image was loaded.",
     "invalid_base64": "[Advanced Image Loader] base64_text is not valid base64 image data; no image was loaded.",
@@ -51,6 +62,9 @@ _WARNINGS = {
     "invalid_image": "[Advanced Image Loader] the data is not a valid supported image; no image was loaded.",
     "pixel_limit": "[Advanced Image Loader] the image exceeds the pixel limit; no image was loaded.",
     "error": "[Advanced Image Loader] unexpected load failure; no image was loaded.",
+    "folder_not_found": "[Advanced Image Loader] the folder is missing, unreadable or not allowed; "
+    "no image was loaded.",
+    "no_images": "[Advanced Image Loader] the folder holds no image file; no image was loaded.",
 }
 
 
@@ -72,8 +86,8 @@ def _input_images():
         return []
 
 
-def _read_upload(image):
-    """Returns the bytes of a file inside ComfyUI's input, output or temp folder."""
+def _find_upload(image):
+    """Returns the real path of a file inside ComfyUI's input, output or temp folder."""
     if not isinstance(image, str) or not image:
         raise _Failure("empty")
     name, root = folder_paths.annotated_filepath(image)
@@ -90,6 +104,19 @@ def _read_upload(image):
         # unreadable files share one status, so the node cannot reveal which files exist.
         if os.path.commonpath((root, path)) != root or not os.path.isfile(path):
             raise _Failure("file_not_found")
+    except (OSError, ValueError):
+        raise _Failure("file_not_found") from None
+    return path
+
+
+def _upload_name(image):
+    """The selected name without its folder; never the name of a link's target."""
+    return os.path.basename(folder_paths.annotated_filepath(image)[0])
+
+
+def _read_bounded(path):
+    """At most the decoder's byte limit of a path that was already checked."""
+    try:
         with open(path, "rb") as stream:
             data = stream.read(MAX_IMAGE_BYTES + 1)
     except (OSError, ValueError):
@@ -99,13 +126,57 @@ def _read_upload(image):
     return data
 
 
+def _read_upload(image):
+    return _read_bounded(_find_upload(image))
+
+
+def _has_utf8_name(name):
+    try:
+        name.encode("utf-8")
+    except UnicodeEncodeError:
+        return False  # as the filename output it would break a later node
+    return True
+
+
+def _name_key(name):
+    """By name without regard to case, with runs of digits compared by value; ties by the exact name."""
+    parts = re.split(r"([0-9]+)", name)  # digits stand at the odd places, so like compares with like
+    return [int(part) if index % 2 else part.casefold() for index, part in enumerate(parts)], name
+
+
+def _choose(order, names, used, last):
+    """Returns the next name and the names used in this round."""
+    if order == "sequential":
+        later = names if last is None else [name for name in names if _name_key(name) > _name_key(last)]
+        return min(later or names, key=_name_key), used
+    used = used.intersection(names)  # a deleted file leaves the round
+    unused = [name for name in names if name not in used]
+    if not unused:
+        used = set()
+        unused = [name for name in names if name != last] or names  # no image twice in a row
+    chosen = _RANDOM.choice(unused)
+    used.add(chosen)
+    return chosen, used
+
+
 class AdvancedImageLoader:
+    # Progress of the folder mode, in memory only: key (node id, folder, order, restart number), value
+    # (names used in this round, last name). It starts over when ComfyUI restarts.
+    _progress = OrderedDict()
+    _progress_lock = threading.Lock()
+
+    @classmethod
+    def clear_state(cls):
+        with cls._progress_lock:
+            cls._progress.clear()
+
     @classmethod
     def INPUT_TYPES(cls):
         # Guard: saved workflows restore widget values by position, so append a later input (such as a
         # URL) as the last optional one; anywhere else it shifts saved values. The frontend adds its
-        # upload button after all inputs and saves the text "image" for it, so an old workflow puts that
-        # text into the first input appended later: ignore such an input unless its own mode is selected.
+        # upload button after all inputs and saves the text "image" for it, so a workflow saved before the
+        # folder inputs puts that text into folder_path: keep folder_path free text and first of the three,
+        # and ignore it unless its own mode is selected.
         # The upload button appears only when image stays in required.
         return {
             "required": {
@@ -115,7 +186,8 @@ class AdvancedImageLoader:
                         "default": INPUT_MODES[0],
                         "tooltip": (
                             "Where the image comes from. upload: the file selected in image. "
-                            "base64: the text in base64_text. The other input is ignored."
+                            "base64: the text in base64_text. folder: the next image in folder_path. "
+                            "The inputs of the other modes are ignored."
                         ),
                     },
                 ),
@@ -155,11 +227,43 @@ class AdvancedImageLoader:
                         ),
                     },
                 ),
+                "folder_path": (
+                    "STRING",
+                    {
+                        "default": "",
+                        "multiline": False,
+                        "tooltip": (
+                            "Folder with images, used when input_mode is folder: a name below the ComfyUI input "
+                            "folder, such as cats or cats/2026 [output], or a folder inside input, output, temp "
+                            "or TEXT_PROCESSOR_IMAGE_FOLDERS. Subfolders are not searched."
+                        ),
+                    },
+                ),
+                "folder_order": (
+                    list(FOLDER_ORDERS),
+                    {
+                        "default": FOLDER_ORDERS[0],
+                        "tooltip": (
+                            "random: every image once, in random order, before any comes again. sequential: by "
+                            "file name, with numbers by value."
+                        ),
+                    },
+                ),
+                "folder_restart": (
+                    "INT",
+                    {
+                        "default": 0,
+                        "min": 0,
+                        "max": MAX_FOLDER_RESTART,
+                        "tooltip": "Change this number to start the folder over.",
+                    },
+                ),
             },
+            "hidden": {"unique_id": "UNIQUE_ID"},
         }
 
-    RETURN_TYPES = ("IMAGE", "MASK", "INT", "INT", "BOOLEAN", "STRING")
-    RETURN_NAMES = ("image", "mask", "width", "height", "loaded", "status")
+    RETURN_TYPES = ("IMAGE", "MASK", "INT", "INT", "BOOLEAN", "STRING", "STRING")
+    RETURN_NAMES = ("image", "mask", "width", "height", "loaded", "status", "filename")
     OUTPUT_TOOLTIPS = (
         "Loaded image as a single-frame RGB image batch. When nothing was loaded: no image (skip) or a "
         "black 64 x 64 placeholder (placeholder).",
@@ -170,14 +274,16 @@ class AdvancedImageLoader:
         "Height of the image in pixels, after EXIF orientation; 0 (skip) or 64 (placeholder) when nothing "
         "was loaded.",
         "True when an image was loaded; False otherwise.",
-        "ok, empty, file_not_found, invalid_base64, too_large, invalid_image, pixel_limit or error.",
+        "ok, empty, file_not_found, invalid_base64, too_large, invalid_image, pixel_limit, folder_not_found, "
+        "no_images or error.",
+        "Name of the image file without its folder, in upload and folder mode; empty when no file was found.",
     )
     FUNCTION = "load_image"
     CATEGORY = "ComfyUI Text Processor/Image"
     DESCRIPTION = (
-        "Loads an image from an uploaded file or from base64 or data-URI text into IMAGE and MASK outputs, "
-        "with strict validation and size limits. On failure it warns in the terminal and outputs no image or "
-        "a placeholder, and never stops the workflow."
+        "Loads an image from an uploaded file, from base64 or data-URI text, or one after another from a folder "
+        "into IMAGE and MASK outputs, with strict validation and size limits. On failure it warns in the "
+        "terminal and outputs no image or a placeholder, and never stops the workflow."
     )
     SEARCH_ALIASES = [
         "advanced image loader",
@@ -196,12 +302,17 @@ class AdvancedImageLoader:
         return True
 
     @classmethod
-    def IS_CHANGED(cls, input_mode=None, image=None, base64_text=None, on_failure=None):
+    # IMPORTANT: name every input, the hidden one included, each with a default. ComfyUI passes all of them;
+    # one that is missing here raises inside ComfyUI, which then runs the node every time in every mode.
+    def IS_CHANGED(cls, input_mode=None, image=None, base64_text=None, on_failure=None, folder_path=None,
+                   folder_order=None, folder_restart=None, unique_id=None):
         if input_mode == "base64":
             return "base64"  # the text is part of Core's own cache key
-        # Core passes None for a linked input, whose value is unknown here. NaN never equals itself, so
-        # the node then runs every time instead of returning a stale image.
-        if input_mode is None or image is None:
+        # folder mode loads the next image on every prompt. Core passes None for a linked input, whose value
+        # is unknown here. NaN never equals itself, so the node then runs every time.
+        if input_mode == "folder" or input_mode is None or image is None:
+            # CRITICAL: a new float each time, never math.nan: ComfyUI compares these inside containers, where
+            # one and the same object counts as equal, and the node would be served from the cache.
             return float("nan")
         try:
             return hashlib.sha256(_read_upload(image)).hexdigest()
@@ -210,28 +321,77 @@ class AdvancedImageLoader:
         except Exception:
             return float("nan")
 
-    def load_image(self, input_mode="upload", image=NO_FILE, base64_text="", on_failure="skip"):
+    @classmethod
+    def _next_in_folder(cls, folder_path, folder_order, folder_restart, unique_id):
+        """Returns the name of the next image of the folder and the real path to open."""
+        if folder_path is None or (isinstance(folder_path, str) and not folder_path.strip()):
+            raise _Failure("empty")
+        if folder_order not in FOLDER_ORDERS:
+            raise _Failure("error")
+        restart = int(folder_restart)
+        # One set of allowed folders for both checks of this run.
+        allowed = AllowedFolders()
+        try:
+            folder = resolve_folder(folder_path, allowed=allowed)
+            # Guard: listing can fail half way on a network share; both failures give the same answer and
+            # leave the progress alone, so a short outage does not start the round again.
+            with os.scandir(folder) as entries:
+                names = [entry.name for entry in entries if _is_listed(entry) and _has_utf8_name(entry.name)]
+        except (FolderRefused, OSError):
+            raise _Failure("folder_not_found") from None
+        if not names:
+            raise _Failure("no_images")
+
+        key = (str(unique_id), folder, folder_order, restart)
+        # CRITICAL: the lock covers only reading, choosing and marking. Listing, path checks and decoding stay
+        # outside, or one folder that does not answer would block every loader.
+        with cls._progress_lock:
+            used, last = cls._progress.get(key, (set(), None))
+            name, used = _choose(folder_order, names, used, last)
+            # An image counts as used when chosen, so a broken file comes once per round and blocks nothing.
+            cls._progress[key] = (used, name)
+            cls._progress.move_to_end(key)
+            while len(cls._progress) > _MAX_PROGRESS:
+                cls._progress.popitem(last=False)
+
+        try:
+            # CRITICAL: open the path this returns, not the listed one: a link could change in between.
+            return name, resolve_file(os.path.join(folder, name), allowed=allowed)
+        except FolderRefused:
+            raise _Failure("file_not_found") from None
+
+    def load_image(self, input_mode="upload", image=NO_FILE, base64_text="", on_failure="skip",
+                   folder_path="", folder_order=FOLDER_ORDERS[0], folder_restart=0, unique_id=None):
         # Type check first so an odd value cannot raise inside the comparison.
         placeholder = isinstance(on_failure, str) and on_failure == "placeholder"
+        mode = input_mode if isinstance(input_mode, str) else "upload"
+        filename = ""
         # Guard: this node must never raise. ComfyUI ends the whole prompt when a node raises, so every
         # Exception becomes the on_failure result plus one static warning. BaseException subclasses
         # outside Exception (KeyboardInterrupt, SystemExit) still propagate.
         try:
-            if isinstance(input_mode, str) and input_mode == "base64":
+            if mode == "base64":
                 data = _decode_bytes(_payload_from_text(base64_text))
             else:
-                data = _read_upload(image)
+                if mode == "folder":
+                    filename, path = self._next_in_folder(folder_path, folder_order, folder_restart, unique_id)
+                else:
+                    path = _find_upload(image)
+                    filename = _upload_name(image)
+                data = _read_bounded(path)
             rgb, mask = _pixels_from_bytes(data)
             image_tensor = torch.from_numpy(np.ascontiguousarray(rgb, dtype=np.float32)).unsqueeze(0)
             mask_tensor = torch.from_numpy(np.ascontiguousarray(mask, dtype=np.float32)).unsqueeze(0)
             height, width = int(image_tensor.shape[1]), int(image_tensor.shape[2])
-            return (image_tensor, mask_tensor, width, height, True, "ok")
+            return (image_tensor, mask_tensor, width, height, True, "ok", filename)
         except _Failure as failure:
             status = failure.status
         except Exception:
             status = "error"
+        if status == "file_not_found":
+            filename = ""  # refused or gone: there is no file to name
         logger.warning(_WARNINGS[status])
-        return _failure_result(status, placeholder)
+        return (*_failure_result(status, placeholder), filename)
 
 
 NODE_CLASS_MAPPINGS = {

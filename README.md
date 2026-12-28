@@ -10,6 +10,17 @@ An advanced automation toolkit with 23 production nodes for text processing, reu
 
 <details>
 
+<summary><strong>Advanced Image Loader loads from a folder</strong></summary>
+
+- `Advanced Image Loader` has a new `folder` mode: every queued prompt loads the next image of a folder, either in
+  random order without repeats or by file name.
+- A new `filename` output gives the name of the loaded file.
+- The folder must be one of the [allowed image folders](#allowed-image-folders).
+
+</details>
+
+<details>
+
 <summary><strong>Wildcard names with underscores now expand</strong></summary>
 
 - Fixed: a wildcard file whose name or folder contains an underscore, such as
@@ -340,7 +351,7 @@ If you prefer terminal commands or don't use the Manager:
 * **Validated Desktop floor:** Desktop 0.9.4 with Core 0.22.3 and Frontend 1.43.18 is the oldest host combination covered by the compatibility contract.
 * **Compatibility evidence:** Core 0.29.0 / Frontend 1.49.1 is a historical contract snapshot. Offline source-derived regressions now distinguish the Desktop floor, Core 0.47.0 with its declared Frontend 1.60.3, and independent Frontend 1.61.11 sources observed on 2026-12-03, including the separate graph that Frontend 1.61 keeps for each open workflow. The 2026-10-29 observations (Core 0.43.0, Frontends 1.57.6 and 1.60.0) remain as historical fixtures. The Core and independent Frontend checkouts include commits after their version tags. These tests exercise local facades and the node pack; they do not certify execution on those host builds or change the minimum supported version.
 * **Node API posture:** Production nodes remain on V1 for compatibility. V3 migration is intentionally deferred until ComfyUI publishes a stable node API newer than the experimental `v0_0_2` contract.
-* **In-app guidance:** All 175 visible node inputs provide host tooltips, and 10 complex nodes also provide fallback Markdown help in ComfyUI's node-help surface.
+* **In-app guidance:** All 178 visible node inputs provide host tooltips, and 10 complex nodes also provide fallback Markdown help in ComfyUI's node-help surface.
 
 ---
 
@@ -793,7 +804,7 @@ Image and mask IO utilities for workflows that need to load batch images or pers
 
 ### Allowed image folders
 
-`Load Image Batch` and `Load Mask` read only inside these folders:
+`Load Image Batch`, `Load Mask`, and the `folder` mode of `Advanced Image Loader` read only inside these folders:
 
 * the ComfyUI input, output, and temp folders;
 * folders listed in the `TEXT_PROCESSOR_IMAGE_FOLDERS` environment variable.
@@ -834,14 +845,20 @@ Decodes base64 image text, with or without a `data:image/...;base64,` prefix, in
 
 ### Advanced Image Loader
 
-Loads one image from an uploaded file or from base64 text into `image`, `mask`, `width`, `height`, `loaded`, and `status` outputs. Registered as `TP_AdvancedImageLoader`. It decodes images exactly like `Base64 to Image`, with the same formats, limits, and mask rules.
+Loads one image from an uploaded file, from base64 text, or from a folder into `image`, `mask`, `width`, `height`, `loaded`, `status`, and `filename` outputs. Registered as `TP_AdvancedImageLoader`. It decodes images exactly like `Base64 to Image`, with the same formats, limits, and mask rules.
 
-* **`input_mode`:** `upload` (default) loads the file selected in `image`; `base64` decodes `base64_text`. Both inputs stay visible, and the one that the mode does not use is ignored.
+* **`input_mode`:** `upload` (default) loads the file selected in `image`; `base64` decodes `base64_text`; `folder` loads the next image of `folder_path`. All inputs stay visible, and those that the mode does not use are ignored.
 * **`image`:** Lists the image files at the top level of the ComfyUI input folder. Use the upload button, drag and drop, or paste. A file name may include a subfolder, and a space plus `[output]` or `[temp]` at the end, such as `picture.png [output]`, selects that ComfyUI folder. Files outside the input, output, and temp folders are never read.
+* **`folder_path`:** A name below the input folder such as `cats` (`.` is the input folder itself), with `[output]` or `[temp]` at the end for those folders, or an absolute name inside one of the [allowed image folders](#allowed-image-folders). Only the image files directly in the folder are used.
+* **Every prompt loads the next image:** In `folder` mode the node and everything after it run on every queued prompt.
+* **`folder_order`:** `random` (default) gives every image once before any comes again, and never the same one twice in a row when there is more than one. `sequential` goes by file name, with numbers by value (`img2` before `img10`) and without regard to case. Added and deleted files are taken into account.
+* **`folder_restart`:** Change the number to start the folder over.
+* **`filename`:** The name of the loaded file without its folder, in `upload` and `folder` mode, also when the file is broken or too large; otherwise empty.
+* **Position in a folder:** Kept in memory, so it starts over when ComfyUI restarts. An image counts as used once it is chosen, even if the file is broken or the prompt fails later. Two workflows whose loader has the same node number, folder, order, and restart number share one position; give them different `folder_restart` numbers. A node that a loop creates anew in every pass starts over each time.
 * **Changed files:** Replacing a file under the same name reloads it on the next run.
-* **Never stops the workflow:** When no image can be loaded, the node prints one warning in the terminal and returns `loaded = False` with a `status` code (`empty`, `file_not_found`, `invalid_base64`, `too_large`, `invalid_image`, `pixel_limit`, or `error`). The warning never contains the file name or the text.
+* **Never stops the workflow:** When no image can be loaded, the node prints one warning in the terminal and returns `loaded = False` with a `status` code (`empty`, `file_not_found`, `invalid_base64`, `too_large`, `invalid_image`, `pixel_limit`, `folder_not_found`, `no_images`, or `error`). The warning never contains the file name, the folder, or the text.
 * **`on_failure`:** `skip` (default) outputs no image and no mask, with `width` and `height` 0. `placeholder` outputs a black 64 x 64 image and an empty mask, which a model treats as a real image.
-* **API prompts:** The `image` key is always required, also in `base64` mode; use an empty string there.
+* **API prompts:** The `image` key is always required, also in `base64` and `folder` mode; use an empty string there.
 * **Animations:** Only the first frame is loaded.
 
 ### Image Concat Advanced
