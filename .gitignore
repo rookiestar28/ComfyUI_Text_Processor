@@ -27,6 +27,9 @@ ROA*.md
 roa*.md
 AG*.md
 
+# The user's own list of allowed image folders; the template image_folders.example.txt is tracked.
+/image_folders.txt
+
 # Secrets and local environment
 .env
 .env.*

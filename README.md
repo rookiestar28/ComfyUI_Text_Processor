@@ -66,10 +66,11 @@ An advanced automation toolkit with 23 production nodes for text processing, reu
 <summary><strong>Load Image Batch and Load Mask read only from allowed folders</strong></summary>
 
 - **Changed behavior:** `Load Image Batch` and `Load Mask` now read only inside the
-  ComfyUI input, output, and temp folders, and inside folders that you register in
-  the `TEXT_PROCESSOR_IMAGE_FOLDERS` environment variable before ComfyUI starts.
+  ComfyUI input, output, and temp folders, and inside folders that you name in
+  `image_folders.txt` in this node pack's folder, or in the
+  `TEXT_PROCESSOR_IMAGE_FOLDERS` environment variable.
 - A workflow that reads another folder stops with an error until that folder is
-  registered. See [Allowed image folders](#allowed-image-folders) for the setup and
+  listed. See [Allowed image folders](#allowed-image-folders) for the setup and
   for every case that changes.
 
 </details>
@@ -817,9 +818,17 @@ Image and mask IO utilities for workflows that need to load batch images or pers
 `Load Image Batch`, `Load Mask`, and the `folder` mode of `Advanced Image Loader` read only inside these folders:
 
 * the ComfyUI input, output, and temp folders;
+* folders listed in `image_folders.txt` in this node pack's folder;
 * folders listed in the `TEXT_PROCESSOR_IMAGE_FOLDERS` environment variable.
 
-To read another folder, set the variable before ComfyUI starts, for example in your start script. Separate several folders with `;` on Windows and `:` elsewhere. Subfolders are included.
+**The list file.** Copy `image_folders.example.txt` to `image_folders.txt` in the same folder (`ComfyUI/custom_nodes/<this pack's folder>/`), add one full path per line, save the file as UTF-8, and run the workflow again. No restart is needed. Lines that start with `#` and empty lines are ignored, and quotes around a path are allowed. Subfolders are included.
+
+```text
+D:\photos
+\\nas\photos
+```
+
+**The environment variable**, for Docker, cloud hosts, and start scripts. Set it before ComfyUI starts, and separate several folders with `;` on Windows and `:` elsewhere. The folders of the variable and of the file add up.
 
 ```bat
 set TEXT_PROCESSOR_IMAGE_FOLDERS=D:\photos;E:\refs
@@ -829,14 +838,15 @@ set TEXT_PROCESSOR_IMAGE_FOLDERS=D:\photos;E:\refs
 export TEXT_PROCESSOR_IMAGE_FOLDERS=/data/photos:/data/refs
 ```
 
-* **Restart needed:** The variable is read once when ComfyUI starts. Setting it later, or in another shell, has no effect.
-* **This is a trust decision:** Everybody who can reach this ComfyUI can read the images in a registered folder. A workflow or an HTTP request cannot add folders.
-* **Entries:** Use absolute folders. A network share such as `\\nas\photos` is allowed. A whole drive, the file system root, relative entries, and `\\?\` or `\\.\` names are ignored with a terminal warning.
+* **Restart:** The list file is read at every run. The variable is read once when ComfyUI starts, so setting it later, or in another shell, has no effect.
+* **This is a trust decision:** Everybody who can reach this ComfyUI can read the images in a listed folder. A workflow or an HTTP request cannot add folders.
+* **Entries:** Use absolute folders. A network share such as `\\nas\photos` is allowed. A whole drive (also written as `D:\...`), the file system root, relative entries, and `\\?\` or `\\.\` names are ignored with a terminal warning. A list file that cannot be read, is not UTF-8, or is larger than 64 KiB adds no folder.
+* **Updates:** `git pull` and a version switch in ComfyUI-Manager keep your `image_folders.txt`. Uninstalling or reinstalling the pack removes its folder, and the list with it. Do not edit the example file, because an update replaces it.
 * **Links:** A link that leads out of the allowed folders is not followed.
 
 Workflows that change with this rule:
 
-* A `path` outside the allowed folders stops with an error until the folder is registered. So does a `path` with a `..` part, or a whole drive.
+* A `path` outside the allowed folders stops with an error until the folder is listed. So does a `path` with a `..` part, or a whole drive.
 * **Without an error:** A relative `path` such as `cats` used to mean `<working directory>/cats`. When that folder is not allowed and `input/cats` exists, the node now reads `input/cats`. Check workflows that use relative paths.
 * A `path` such as `input/cats` no longer works if `--input-directory` moved the input folder; use `cats`.
 * On ComfyUI 0.22.3, `Load Mask` no longer accepts a name with `..` or an absolute name outside the allowed folders.

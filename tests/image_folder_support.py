@@ -3,6 +3,7 @@
 import importlib
 import os
 import sys
+import tempfile
 import types
 from pathlib import Path
 from unittest import mock
@@ -54,7 +55,8 @@ def make_folder_paths(root):
 def use_modules(testcase, stub, *names, registered=()):
     """Installs the stub and imports the modules anew with the variable set to the registered folders.
 
-    Every module is dropped again after the test, so no later test sees this stub or this variable.
+    Every module is dropped again after the test, so no later test sees this stub or this variable. The list file is
+    a path in an empty temporary folder; a test writes it there when it wants one.
     """
     fresh = ("image_folders", *names)
     previous = sys.modules.get("folder_paths")
@@ -72,5 +74,10 @@ def use_modules(testcase, stub, *names, registered=()):
         sys.modules.pop(name, None)
     testcase.addCleanup(restore)
     value = os.pathsep.join(str(folder) for folder in registered)
+    list_folder = tempfile.TemporaryDirectory()
+    testcase.addCleanup(list_folder.cleanup)
     with mock.patch.dict(os.environ, {VARIABLE: value}):
+        folders = importlib.import_module("image_folders")
+        # CRITICAL: no test may read a real image_folders.txt in the developer's pack folder.
+        folders.LIST_FILE = os.path.join(list_folder.name, "image_folders.txt")
         return [importlib.import_module(name) for name in names]

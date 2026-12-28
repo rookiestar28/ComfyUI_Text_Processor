@@ -1,8 +1,9 @@
-"""Which image files a workflow may read: ComfyUI's input, output and temp folders, plus the folders that
-the person who starts ComfyUI registers in one environment variable."""
+"""Which image files a workflow may read: ComfyUI's input, output and temp folders, plus the folders that the
+person at the machine names in image_folders.txt beside this module or in one environment variable."""
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import ntpath
 import os
@@ -12,15 +13,26 @@ from collections.abc import Callable
 
 logger = logging.getLogger(__name__)
 
-# CRITICAL: only this variable, read once at import, adds folders. Do not move the list into a node option (the
-# request that names a path would also grant it), into extra_model_paths.yaml (ComfyUI then lists and serves
-# every file there) or into a file in the user folder (POST /userdata can overwrite it).
+# CRITICAL: only two sources add folders, both written by the person at the machine and never by a request: the
+# variable, read once at import, and the list file in this pack's own folder, read at every request. Do not move
+# the list into a node option (the request that names a path would also grant it), into extra_model_paths.yaml
+# (ComfyUI then lists and serves every file there), into the user folder (POST /userdata can overwrite it), into
+# text_storage/ (this pack writes there) or into web/ (ComfyUI serves it).
 VARIABLE = "TEXT_PROCESSOR_IMAGE_FOLDERS"
+LIST_NAME = "image_folders.txt"
+LIST_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), LIST_NAME)
+_LIST_LIMIT = 64 * 1024
 
-_WARNINGS = {
-    "device": f"[Text Processor] {VARIABLE} has a \\\\?\\ or \\\\.\\ name; that entry is ignored.",
-    "relative": f"[Text Processor] {VARIABLE} has an entry that is not an absolute folder; it is ignored.",
-    "root": f"[Text Processor] {VARIABLE} names a whole drive or the file system root; that entry is ignored.",
+_ENTRY_PROBLEMS = {
+    "device": "has a \\\\?\\ or \\\\.\\ name; that entry is ignored.",
+    "name": "has an entry that is not a plain folder name; it is ignored.",
+    "relative": "has an entry that is not an absolute folder; it is ignored.",
+    "root": "names a whole drive or the file system root; that entry is ignored.",
+}
+_FILE_PROBLEMS = {
+    "encoding": "is not UTF-8 text; no folder is taken from it.",
+    "large": "is larger than 64 KiB; no folder is taken from it.",
+    "unreadable": "cannot be read; no folder is taken from it.",
 }
 
 
@@ -80,15 +92,12 @@ def _unquote(text: str) -> str:
     return text
 
 
-def _registered_folders(value: str) -> tuple[str, ...]:
-    """The usable entries of the variable. Each kind of problem warns once, without the path."""
+def _usable_folders(entries: list[str]) -> tuple[tuple[str, ...], set[str]]:
+    """The entries that may count as folders, and the kinds of problem of the others. One rule for both sources."""
     rules = ntpath if os.name == "nt" else posixpath
     folders: list[str] = []
     problems: set[str] = set()
-    for entry in _unquote(value).split(os.pathsep):
-        entry = _unquote(entry.strip().strip('"'))
-        if not entry:
-            continue
+    for entry in entries:
         if _is_device_name(entry):
             problems.add("device")
         elif not _is_absolute(entry):
@@ -99,14 +108,85 @@ def _registered_folders(value: str) -> tuple[str, ...]:
             # A share has a drive part without a colon, so its root stays a normal choice.
             if not rest.strip("\\/") and (os.name != "nt" or drive[1:2] == ":"):
                 problems.add("root")
+                continue
+            try:
+                # CRITICAL: comparing the text with the root is not enough. Windows reads C:\..., C:\. . and
+                # C:\::$INDEX_ALLOCATION as C:\, which would open the whole drive.
+                _check_text(folder)
+            except FolderRefused:
+                problems.add("name")
             else:
                 folders.append(folder)
+    return tuple(folders), problems
+
+
+def _warn(source: str, problems: set[str], texts: dict[str, str]) -> None:
+    """One warning per kind of problem, without any path or line."""
     for problem in sorted(problems):
-        logger.warning(_WARNINGS[problem])
-    return tuple(folders)
+        logger.warning(f"[Text Processor] {source} {texts[problem]}")
+
+
+def _registered_folders(value: str) -> tuple[str, ...]:
+    """The usable entries of the variable."""
+    entries = []
+    for entry in _unquote(value).split(os.pathsep):
+        entry = _unquote(entry.strip().strip('"'))
+        if entry:
+            entries.append(entry)
+    folders, problems = _usable_folders(entries)
+    _warn(VARIABLE, problems, _ENTRY_PROBLEMS)
+    return folders
 
 
 _REGISTERED_FOLDERS: tuple[str, ...] = _registered_folders(os.environ.get(VARIABLE, ""))
+
+
+def _read_list() -> tuple[bytes, str | None]:
+    """The bytes of the list file, or the kind of failure. A missing file is an empty one."""
+    try:
+        with open(LIST_FILE, "rb") as stream:
+            data = stream.read(_LIST_LIMIT + 1)
+    except FileNotFoundError:
+        return b"", None
+    except OSError:
+        return b"", "unreadable"
+    return data, "large" if len(data) > _LIST_LIMIT else None
+
+
+# What was last warned about, so that an unchanged problem warns once. It never holds folders.
+_warned_state: tuple[str | None, bytes] | None = None
+
+
+def _listed_folders() -> tuple[str, ...]:
+    """The usable folders of the list file as it is now.
+
+    CRITICAL: never fall back to an earlier result, not after a failure either: a removed entry, or a removed
+    file, must stop counting at once.
+    """
+    global _warned_state
+    data, failure = _read_list()
+    text = ""
+    if failure is None:
+        try:
+            text = data.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            failure = "encoding"
+        if "\0" in text:  # UTF-16 without a byte order mark decodes as UTF-8
+            failure = "encoding"
+    if failure:
+        folders: tuple[str, ...] = ()
+        problems, texts = {failure}, _FILE_PROBLEMS
+    else:
+        # Not str.splitlines, which also splits at characters a folder name may hold.
+        lines = (line.strip() for line in re.split(r"\r\n|\r|\n", text))
+        entries = [_unquote(line) for line in lines if line and not line.startswith("#")]
+        folders, problems = _usable_folders([entry for entry in entries if entry])
+        texts = _ENTRY_PROBLEMS
+    state = (failure, hashlib.sha256(data).digest()) if problems else None
+    if state != _warned_state:
+        _warned_state = state
+        _warn(LIST_NAME, problems, texts)
+    return folders
 
 
 def _with_separator(path: str) -> str:
@@ -128,7 +208,8 @@ def _contains(folder: str, path: str) -> bool:
 
 
 class AllowedFolders:
-    """The folders allowed now. Make one per request; each real form is computed at most once."""
+    """The folders allowed now. Make one per request: the list file is read at most once, when the folders are
+    first asked for, and each real form is computed at most once."""
 
     def __init__(self) -> None:
         # Imported here and never bound at module level: a changed folder must be seen.
@@ -139,8 +220,17 @@ class AllowedFolders:
             folder_paths.get_output_directory(),
             folder_paths.get_temp_directory(),
         )
-        self._written = tuple(os.path.abspath(folder) for folder in comfy_folders if folder) + _REGISTERED_FOLDERS
+        self._fixed = tuple(os.path.abspath(folder) for folder in comfy_folders if folder) + _REGISTERED_FOLDERS
+        self._folders: tuple[str, ...] | None = None
         self._real: dict[str, str | None] = {}
+
+    @property
+    def _written(self) -> tuple[str, ...]:
+        # Read at first use and then kept: one request sees one state, and a name that its text alone refuses
+        # causes no file access at all.
+        if self._folders is None:
+            self._folders = self._fixed + _listed_folders()
+        return self._folders
 
     def _real_holds(self, folder: str, path: str) -> bool:
         if folder not in self._real:

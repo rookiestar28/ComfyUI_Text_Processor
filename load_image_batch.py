@@ -57,8 +57,8 @@ class LoadImageBatch:
                     "default": "",
                     "multiline": False,
                     "tooltip": (
-                        "Folder with the images, inside ComfyUI input, output or temp, or inside a folder "
-                        "registered in TEXT_PROCESSOR_IMAGE_FOLDERS before ComfyUI starts."
+                        "Folder with the images, inside ComfyUI input, output or temp, or inside a folder listed in "
+                        "image_folders.txt in this pack's folder or in TEXT_PROCESSOR_IMAGE_FOLDERS."
                     ),
                 }),
                 "pattern": ("STRING", {
@@ -143,7 +143,8 @@ class LoadImageBatch:
             # path, so a caller cannot learn what exists outside the allowed folders.
             raise ValueError(
                 "Load Image Batch path does not exist or is not a directory, or is outside the allowed folders: "
-                f"ComfyUI input, output and temp, and TEXT_PROCESSOR_IMAGE_FOLDERS. Path: {directory_path!r}"
+                "ComfyUI input, output and temp, and the folders listed in image_folders.txt or "
+                f"TEXT_PROCESSOR_IMAGE_FOLDERS. Path: {directory_path!r}"
             ) from None
 
         pattern = LoadImageBatch._validate_pattern(pattern)

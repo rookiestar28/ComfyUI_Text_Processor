@@ -1,4 +1,5 @@
 import builtins
+import codecs
 import contextlib
 import os
 import sys
@@ -7,9 +8,14 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from PIL import Image
+
 from image_folder_support import VARIABLE, link_directory, make_folder_paths, use_modules
 
 WINDOWS = os.name == "nt"
+
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class _Case(unittest.TestCase):
@@ -306,6 +312,265 @@ class LinkTests(_Case):
             self.skipTest(f"file links cannot be created here: {type(error).__name__}")
 
         self.assert_refused(str(self.registered / "a.png"), resolve="resolve_file")
+
+
+class ListFileTests(_Case):
+    """image_folders.txt: read at each request, and nothing from it survives a failure."""
+
+    def write(self, content):
+        data = content if isinstance(content, bytes) else content.encode("utf-8")
+        Path(self.module.LIST_FILE).write_bytes(data)
+
+    def listed(self):
+        return self.module._listed_folders()
+
+    def warnings_of(self):
+        """The folders of one read and the messages it printed."""
+        with self.assertLogs(self.module.logger, "WARNING") as logs:
+            folders = self.listed()
+        messages = [record.getMessage() for record in logs.records]
+        for message in messages:
+            self.assertIn("image_folders.txt", message)
+            self.assertNotIn(str(self.root), message)
+            self.assertNotIn(os.path.dirname(self.module.LIST_FILE), message)
+        return folders, messages
+
+    def test_the_tests_never_point_at_the_pack_folder(self):
+        self.assertNotEqual(Path(self.module.__file__).resolve().parent, Path(self.module.LIST_FILE).resolve().parent)
+
+    def test_the_list_lies_beside_the_module(self):
+        sys.modules.pop("image_folders", None)
+        import image_folders
+
+        self.assertEqual(
+            Path(image_folders.__file__).resolve().parent / "image_folders.txt", Path(image_folders.LIST_FILE).resolve()
+        )
+
+    def test_without_a_file_nothing_is_added_and_nothing_is_said(self):
+        with self.assertNoLogs(self.module.logger):
+            self.assertEqual((), self.listed())
+            self.assert_refused(str(self.outside))
+
+    def test_comments_quotes_spaces_marks_and_line_ends(self):
+        folders = [self.root / name for name in ("a;b", "\u7167\u7247", "with space")]
+        content = "# a comment\n\n   \n   # indented\n" + f'"{folders[0]}"\n  {folders[1]}  \n\'{folders[2]}\'\n'
+        for ending in ("\n", "\r\n", "\r"):
+            for mark in (b"", codecs.BOM_UTF8):
+                with self.subTest(ending=repr(ending), mark=bool(mark)), self.assertNoLogs(self.module.logger):
+                    self.write(mark + content.replace("\n", ending).encode("utf-8"))
+                    self.assertEqual(tuple(str(folder) for folder in folders), self.listed())
+
+    def test_only_cr_and_lf_end_a_line(self):
+        odd = f"{self.root}{os.sep}one\u2028two"
+        self.write(f"{odd}\n")
+        self.assertEqual((odd,), self.listed())
+
+    def test_a_comment_behind_a_path_is_part_of_the_name(self):
+        self.write(f"{self.outside} # mine\n")
+        self.assert_refused(str(self.outside))
+
+    def test_refused_entries_warn_once_per_kind(self):
+        bad = ["secret-relative", os.path.abspath(os.sep), f"{self.root}{os.sep}secret{os.sep}..."]
+        self.write("\n".join([*bad, str(self.outside)]))
+        folders, messages = self.warnings_of()
+        self.assertEqual((str(self.outside),), folders)
+        self.assertEqual(3, len(messages))
+        for message in messages:
+            self.assertNotIn("secret", message)
+
+    def test_exactly_the_size_limit_is_read_and_one_byte_more_is_not(self):
+        line = f"{self.outside}\n#".encode("utf-8")
+        self.write(line + b"x" * (64 * 1024 - len(line)))
+        with self.assertNoLogs(self.module.logger):
+            self.assertEqual((str(self.outside),), self.listed())
+
+        self.write(line + b"x" * (64 * 1024 - len(line) + 1))
+        folders, messages = self.warnings_of()
+
+        self.assertEqual((), folders)
+        self.assertEqual(1, len(messages))
+        self.assertIn("64 KiB", messages[0])
+
+    def test_text_that_is_not_utf8_gives_nothing(self):
+        line = f"{self.outside}\n"
+        cases = {
+            "utf-16": line.encode("utf-16"),
+            "utf-16-le without a mark": line.encode("utf-16-le"),
+            "cp950": line.encode("utf-8") + "# \u7167\u7247".encode("cp950"),
+            "nul": line.encode("utf-8") + b"\0",
+        }
+        for name, data in cases.items():
+            with self.subTest(name):
+                self.write(data)
+                folders, messages = self.warnings_of()
+                self.assertEqual((), folders)
+                self.assertEqual(1, len(messages))
+                self.assertIn("UTF-8", messages[0])
+
+    def test_a_folder_in_the_place_of_the_file_gives_nothing(self):
+        os.mkdir(self.module.LIST_FILE)
+        folders, messages = self.warnings_of()
+        self.assertEqual((), folders)
+        self.assertEqual(1, len(messages))
+        self.assertIn("cannot be read", messages[0])
+
+    def test_each_request_sees_the_file_as_it_is(self):
+        for content, allowed in ((f"{self.outside}\n", True), ("", False), (f"{self.outside}\n", True), (None, False)):
+            with self.subTest(content=content):
+                if content is None:
+                    os.remove(self.module.LIST_FILE)
+                else:
+                    self.write(content)
+                if allowed:
+                    self.assert_folder(self.outside, self.outside)
+                else:
+                    self.assert_refused(str(self.outside))
+
+    def test_a_failure_after_a_good_state_allows_nothing_from_the_file(self):
+        real_open = builtins.open
+
+        def fail(path, *args, **kwargs):
+            if str(path) == self.module.LIST_FILE:
+                raise PermissionError("secret")
+            return real_open(path, *args, **kwargs)
+
+        for failure in ("not utf-8", "too large", "unreadable"):
+            with self.subTest(failure):
+                self.write(f"{self.outside}\n")
+                self.assert_folder(self.outside, self.outside)
+                with self.assertLogs(self.module.logger, "WARNING"):
+                    if failure == "unreadable":
+                        with mock.patch.object(builtins, "open", fail):
+                            self.assert_refused(str(self.outside))
+                    else:
+                        self.write(b"\xff" if failure == "not utf-8" else b"#" * (64 * 1024 + 1))
+                        self.assert_refused(str(self.outside))
+                self.assert_folder(self.registered, self.registered)
+
+    def test_the_variable_and_the_file_add_up(self):
+        self.write(f"{self.outside}\n")
+        self.assert_folder(self.registered, self.registered)
+        self.assert_folder(self.outside, self.outside)
+
+    def test_a_problem_warns_once_until_the_file_changes(self):
+        self.write("secret-relative\n")
+        self.assertEqual(1, len(self.warnings_of()[1]))
+        with self.assertNoLogs(self.module.logger):
+            self.listed()
+            self.listed()
+
+        self.write("secret-other\n")
+        self.assertEqual(1, len(self.warnings_of()[1]))
+
+        self.write(f"{self.outside}\n")
+        with self.assertNoLogs(self.module.logger):
+            self.listed()
+        self.write("secret-other\n")
+        self.assertEqual(1, len(self.warnings_of()[1]))
+
+    def test_one_read_for_each_set_of_allowed_folders(self):
+        self.write(f"{self.outside}\n")
+        with self.file_system_calls() as seen:
+            allowed = self.module.AllowedFolders()
+            for path in (self.outside, self.registered, self.root / "elsewhere"):
+                allowed.names(str(path))
+                allowed.holds(str(path))
+        self.assertEqual(1, seen.count(self.module.LIST_FILE))
+
+    def test_a_link_out_of_a_listed_folder_is_refused(self):
+        shared, private = self.root / "shared", self.root / "private"
+        shared.mkdir()
+        private.mkdir()
+        link_directory(private, shared / "way-out")
+        self.write(f"{shared}\n")
+        self.assert_folder(shared, shared)
+        self.assert_refused(str(shared / "way-out"))
+
+    def test_names_outside_the_list_still_reach_no_file_system_function(self):
+        self.write(f"{self.outside}\n")
+        name = "\\\\attacker-secret\\share\\x" if WINDOWS else "/nowhere-secret/x"
+        with self.file_system_calls() as seen:
+            self.assert_refused(name)
+        self.assertFalse([path for path in seen if "secret" in path], seen)
+
+    def test_the_template_allows_nothing_by_itself(self):
+        data = (ROOT / "image_folders.example.txt").read_bytes()
+        self.assertFalse(data.startswith(codecs.BOM_UTF8))
+        for line in data.decode("utf-8").splitlines():
+            self.assertTrue(not line.strip() or line.startswith("#"), line)
+        self.write(data)
+        with self.assertNoLogs(self.module.logger):
+            self.assertEqual((), self.listed())
+
+
+@unittest.skipUnless(WINDOWS, "other names of a drive root are a Windows matter")
+class DriveRootNameTests(_Case):
+    """Texts that are not the root as written and that Windows reads as the root."""
+
+    def forms(self):
+        drive = self.root.drive
+        return (
+            f"{drive}\\...",
+            f"{drive}\\. .",
+            f"{drive}\\Users\\..\\...",
+            f"{drive}\\::$INDEX_ALLOCATION",
+            f"{drive}\\:$I30:$INDEX_ALLOCATION",
+        )
+
+    def assert_the_drive_stays_closed(self):
+        secret = self.outside / "secret.png"
+        self.assert_refused(str(secret), resolve="resolve_file")
+        self.assertFalse(self.module.is_allowed(secret))
+
+    def test_the_variable_takes_none_of_them(self):
+        for form in self.forms():
+            with self.subTest(form=form):
+                with self.assertLogs("image_folders", "WARNING"):
+                    self.load(form)
+                self.assert_the_drive_stays_closed()
+
+    def test_the_list_file_takes_none_of_them(self):
+        for form in self.forms():
+            with self.subTest(form=form):
+                Path(self.module.LIST_FILE).write_bytes(f"{form}\n".encode("utf-8"))
+                with self.assertLogs(self.module.logger, "WARNING"):
+                    self.assert_the_drive_stays_closed()
+
+
+class NodesFollowTheFileTests(_Case):
+    def setUp(self):
+        super().setUp()
+        batch, mask, loader = use_modules(self, self.stub, "load_image_batch", "mask_nodes", "advanced_image_loader")
+        self.list_file = Path(sys.modules["image_folders"].LIST_FILE)
+        self.batch, self.mask, self.loader = batch.LoadImageBatch(), mask.TP_LoadMask(), loader.AdvancedImageLoader()
+        self.shared = self.root / "shared"
+        self.shared.mkdir()
+        Image.new("RGB", (3, 2), (1, 2, 3)).save(self.shared / "b.png")
+
+    def assert_all_three(self, allowed):
+        image = str(self.shared / "b.png")
+        result = self.loader.load_image(input_mode="folder", folder_path=str(self.shared), folder_order="sequential",
+                                        unique_id="1", on_failure="skip")
+        self.assertEqual((True, "ok") if allowed else (False, "folder_not_found"), result[4:6])
+        if allowed:
+            self.assertEqual("b.png", self.batch.load_batch_images(str(self.shared))[1])
+            self.assertIs(True, self.mask.VALIDATE_INPUTS(image))
+            self.mask.load_mask(image)
+        else:
+            with self.assertRaises(ValueError):
+                self.batch.load_batch_images(str(self.shared))
+            self.assertIsInstance(self.mask.VALIDATE_INPUTS(image), str)
+            with self.assertRaises(ValueError):
+                self.mask.load_mask(image)
+
+    def test_listed_then_removed_without_a_restart(self):
+        with self.assertLogs(level="WARNING"):
+            self.assert_all_three(False)
+        self.list_file.write_bytes(f"{self.shared}\n".encode("utf-8"))
+        self.assert_all_three(True)
+        self.list_file.write_bytes(b"")
+        with self.assertLogs(level="WARNING"):
+            self.assert_all_three(False)
 
 
 if __name__ == "__main__":

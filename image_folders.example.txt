@@ -1,0 +1,28 @@
+# Allowed image folders for ComfyUI Text Processor
+#
+# Load Image Batch, Load Mask and the folder mode of Advanced Image Loader read
+# images only from ComfyUI's input, output and temp folders, and from the
+# folders listed in a file named image_folders.txt.
+#
+# How to use this template
+#   1. Copy this file to image_folders.txt in this same folder.
+#      Do not edit this template: an update replaces it.
+#   2. Add one folder per line, as a full path. Subfolders are included.
+#   3. Save the file as UTF-8 and run the workflow again. No restart is needed.
+#
+# Rules
+#   - Lines that start with # and empty lines are ignored.
+#   - Quotes around a path are allowed.
+#   - A network share such as \\nas\photos is allowed.
+#   - Whole drives such as D:\ and relative paths are ignored with a warning in
+#     the terminal.
+#   - Remove a line, or put # in front of it, to stop access to that folder.
+#
+# Security: everybody who can reach this ComfyUI can read the images in the
+# folders listed here. A workflow cannot change this list.
+#
+# Examples (remove the # to use a line):
+# D:\photos
+# "C:\Users\Your Name\Pictures\references"
+# \\nas\photos
+# /home/yourname/pictures

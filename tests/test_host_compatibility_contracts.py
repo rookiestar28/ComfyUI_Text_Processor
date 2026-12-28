@@ -1,6 +1,7 @@
 import copy
 import importlib
 import json
+import os
 import re
 import sys
 import tempfile
@@ -141,9 +142,17 @@ class PackageImportContext:
         sys.modules["folder_paths"] = folder_paths
         sys.path.insert(0, str(self.package_parent))
         sys.modules.pop("ComfyUI_Text_Processor", None)
-        return importlib.import_module("ComfyUI_Text_Processor")
+        package = importlib.import_module("ComfyUI_Text_Processor")
+        # CRITICAL: no test may read a real image_folders.txt in the developer's pack folder.
+        self.list_patch = patch.object(
+            importlib.import_module("ComfyUI_Text_Processor.image_folders"), "LIST_FILE",
+            os.path.join(self.tmp.name, "image_folders.txt"),
+        )
+        self.list_patch.start()
+        return package
 
     def __exit__(self, _exc_type, _exc, _tb):
+        self.list_patch.stop()
         try:
             sys.path.remove(str(self.package_parent))
         except ValueError:

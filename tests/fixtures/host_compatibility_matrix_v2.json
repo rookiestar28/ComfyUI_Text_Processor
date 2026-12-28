@@ -797,7 +797,7 @@
       "sha256": "0816644d0c113fa3a16ec15c6ac0749fa34c1a3d7b506f0a59c53e05f7043d26", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
     },
     "advanced_image_loader_contract_v1.json": {
-      "sha256": "a02604daca4b71316a3cf291026c09c5df5289b9fa819f68d97a84d18f29def6", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+      "sha256": "bd57eb17dcf378c0a4034ff44991ce601ec5a1ca5c6663eae005004ad339dc64", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
     },
     "base64_image_contract_v1.json": {
       "sha256": "45fd1409bddb07c6e0cac3c58135c011eae5b90e2235cb2a98d5d9d02954f5ad", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
@@ -806,7 +806,7 @@
       "sha256": "e3d51c97f3f6f6beeab7e9f9b56deaf28918b5629dea99a8acfc088300724a4b", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
     },
     "v3_migration_contracts_v1.json": {
-      "sha256": "3af5dd3453f8195886732f73a4c294c269bda8fb535ad6d45e7bb8a456464a5a", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+      "sha256": "872eda64467648c721ee7a476dd609a73a04b35a3031ab22ae654a97bf1f7290", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
     },
     "v3_text_input_workflows_v1.json": {
       "sha256": "2f7889b041a0ac3573b27e60aaec70e3fe2fe2cd081fc1421155da0136ac922b", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
