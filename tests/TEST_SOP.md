@@ -139,6 +139,7 @@ advanced_resolution_selector.py
 base64_image.py
 h3_resolution_selector.py
 advanced_image_loader.py
+image_folders.py
 ```
 
 ## One-command Full Test Scripts
@@ -214,7 +215,8 @@ python -m py_compile `
   advanced_resolution_selector.py `
   base64_image.py `
   h3_resolution_selector.py `
-  advanced_image_loader.py
+  advanced_image_loader.py `
+  image_folders.py
 ```
 
 Bash:
@@ -242,7 +244,8 @@ python -m py_compile \
   advanced_resolution_selector.py \
   base64_image.py \
   h3_resolution_selector.py \
-  advanced_image_loader.py
+  advanced_image_loader.py \
+  image_folders.py
 ```
 
 ### 4. Focused changed-node checks

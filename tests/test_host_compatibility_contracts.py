@@ -129,6 +129,8 @@ class PackageImportContext:
         folder_paths.get_filename_list = lambda _category: []
         folder_paths.get_annotated_filepath = lambda name: str(self.input_dir / name)
         folder_paths.exists_annotated_filepath = lambda name: (self.input_dir / name).exists()
+        folder_paths.annotated_filepath = lambda name: (name, None)
+        folder_paths.get_temp_directory = lambda: str(self.input_dir.parent / "temp")
 
         def get_save_image_path(filename_prefix, _output_dir, _width, _height):
             return str(self.output_dir), filename_prefix, 1, "", filename_prefix

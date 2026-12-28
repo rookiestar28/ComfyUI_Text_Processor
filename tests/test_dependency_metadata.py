@@ -181,6 +181,7 @@ class DependencyMetadataTests(unittest.TestCase):
             "base64_image.py",
             "h3_resolution_selector.py",
             "advanced_image_loader.py",
+            "image_folders.py",
             "web/advanced_resolution_selector.js",
             "web/global_random_seed.js",
             "pyproject.toml",

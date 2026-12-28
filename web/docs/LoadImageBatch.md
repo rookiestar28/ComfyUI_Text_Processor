@@ -10,11 +10,22 @@ incremental, or seeded-random selection.
 - `seed`: Seed used by random mode.
 - `index`: Zero-based position used by single-image mode.
 - `label`: State key that keeps different incremental loaders independent.
-- `path`: Directory containing the batch.
+- `path`: Directory containing the batch. It must be an allowed folder; see below.
 - `pattern`: Filename glob applied inside the directory; traversal and nested path
   patterns are rejected.
 - `allow_RGBA_output`: Preserves alpha when present instead of returning RGB only.
 - `filename_text_extension`: Includes or removes the extension in the filename output.
+
+## Allowed folders
+
+The node reads only inside the ComfyUI input, output, and temp folders, and inside
+folders listed in the `TEXT_PROCESSOR_IMAGE_FOLDERS` environment variable
+(separated by `;` on Windows and `:` elsewhere). Set the variable before ComfyUI
+starts; it is read once. Everybody who can reach this ComfyUI can read the images
+in a registered folder, and a workflow cannot add folders.
+
+A path outside these folders stops with an error. A relative path such as `cats`
+reads `input/cats` unless `<working directory>/cats` is itself allowed.
 
 ## Behavior
 

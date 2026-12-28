@@ -5,6 +5,12 @@ import torch
 from PIL import Image, ImageOps
 import folder_paths
 
+try:
+    from .image_folders import FolderRefused, resolve_file
+except ImportError:
+    # IMPORTANT: retain direct-module discovery for the repository's unittest lane.
+    from image_folders import FolderRefused, resolve_file
+
 
 logger = logging.getLogger(__name__)
 
@@ -144,29 +150,26 @@ class TP_LoadMask:
 
     @classmethod
     def VALIDATE_INPUTS(s, image):
-        exists_annotated = getattr(folder_paths, "exists_annotated_filepath", None)
-        if callable(exists_annotated):
-            if not exists_annotated(image):
-                return f"Invalid mask image file: {image}"
-            return True
-
         try:
-            image_path = folder_paths.get_annotated_filepath(image)
-        except Exception:
-            return True
-        if image_path and os.path.exists(image_path):
-            return True
-        return f"Invalid mask image file: {image}"
+            resolve_file(image)
+        except FolderRefused:
+            return f"Invalid mask image file: {image}"
+        return True
 
     def load_mask(self, image):
-        image_path = folder_paths.get_annotated_filepath(image)
-        with Image.open(image_path) as opened_image:
-            i = ImageOps.exif_transpose(opened_image)
-            
-            if i.mode != 'L':
-                i = i.convert('L')
-                
-            image_array = np.array(i).astype(np.float32) / 255.0
+        try:
+            # CRITICAL: resolve_file, not folder_paths.get_annotated_filepath: the oldest supported Core does
+            # not keep that result inside its folder, and a workflow chooses this text.
+            with Image.open(resolve_file(image)) as opened_image:
+                i = ImageOps.exif_transpose(opened_image)
+
+                if i.mode != 'L':
+                    i = i.convert('L')
+
+                image_array = np.array(i).astype(np.float32) / 255.0
+        except (FolderRefused, OSError):
+            # One text for refused, missing and unreadable files; Pillow's own would hold the resolved path.
+            raise ValueError(f"Invalid mask image file: {image}") from None
         mask = torch.from_numpy(image_array)
         mask = mask.unsqueeze(0)
         

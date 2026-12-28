@@ -10,6 +10,19 @@ An advanced automation toolkit with 23 production nodes for text processing, reu
 
 <details>
 
+<summary><strong>Load Image Batch and Load Mask read only from allowed folders</strong></summary>
+
+- **Changed behavior:** `Load Image Batch` and `Load Mask` now read only inside the
+  ComfyUI input, output, and temp folders, and inside folders that you register in
+  the `TEXT_PROCESSOR_IMAGE_FOLDERS` environment variable before ComfyUI starts.
+- A workflow that reads another folder stops with an error until that folder is
+  registered. See [Allowed image folders](#allowed-image-folders) for the setup and
+  for every case that changes.
+
+</details>
+
+<details>
+
 <summary><strong>Advanced Image Loader added</strong></summary>
 
 - Added `Advanced Image Loader`, which loads one image from an uploaded file or
@@ -734,10 +747,40 @@ Resize image batches with direct size controls, aspect-ratio target calculation,
 
 Image and mask IO utilities for workflows that need to load batch images or persist mask data.
 
-* **Load Image Batch:** Loads one static `IMAGE` from a directory by `path` + relative `pattern`, with single, incremental, or seeded-random selection. When ComfyUI validation hooks are available, invalid folders, empty matches, unsafe patterns, and out-of-range fixed indexes are reported before execution. Registered as `LoadImageBatch`.
+* **Load Image Batch:** Loads one static `IMAGE` from a directory by `path` + relative `pattern`, with single, incremental, or seeded-random selection. The directory must be one of the [allowed image folders](#allowed-image-folders). When ComfyUI validation hooks are available, invalid folders, empty matches, unsafe patterns, and out-of-range fixed indexes are reported before execution. Registered as `LoadImageBatch`.
 * **Save Mask:** Writes masks to the ComfyUI output directory as PNG files, reports them to the ComfyUI preview UI, and returns the original `MASK` unchanged for downstream chaining. With `on_empty_mask` set to `skip` (default), an empty upstream mask saves nothing and prints a terminal warning instead of stopping the workflow; `error` stops with an error.
-* **Load Mask:** Loads supported image files from the ComfyUI input directory and converts them to `MASK`.
+* **Load Mask:** Loads supported image files from the ComfyUI input directory and converts them to `MASK`. An API prompt may also name a file in another [allowed image folder](#allowed-image-folders).
 * **ComfyUI Integration:** Uses ComfyUI input/output path helpers when available.
+
+### Allowed image folders
+
+`Load Image Batch` and `Load Mask` read only inside these folders:
+
+* the ComfyUI input, output, and temp folders;
+* folders listed in the `TEXT_PROCESSOR_IMAGE_FOLDERS` environment variable.
+
+To read another folder, set the variable before ComfyUI starts, for example in your start script. Separate several folders with `;` on Windows and `:` elsewhere. Subfolders are included.
+
+```bat
+set TEXT_PROCESSOR_IMAGE_FOLDERS=D:\photos;E:\refs
+```
+
+```bash
+export TEXT_PROCESSOR_IMAGE_FOLDERS=/data/photos:/data/refs
+```
+
+* **Restart needed:** The variable is read once when ComfyUI starts. Setting it later, or in another shell, has no effect.
+* **This is a trust decision:** Everybody who can reach this ComfyUI can read the images in a registered folder. A workflow or an HTTP request cannot add folders.
+* **Entries:** Use absolute folders. A network share such as `\\nas\photos` is allowed. A whole drive, the file system root, relative entries, and `\\?\` or `\\.\` names are ignored with a terminal warning.
+* **Links:** A link that leads out of the allowed folders is not followed.
+
+Workflows that change with this rule:
+
+* A `path` outside the allowed folders stops with an error until the folder is registered. So does a `path` with a `..` part, or a whole drive.
+* **Without an error:** A relative `path` such as `cats` used to mean `<working directory>/cats`. When that folder is not allowed and `input/cats` exists, the node now reads `input/cats`. Check workflows that use relative paths.
+* A `path` such as `input/cats` no longer works if `--input-directory` moved the input folder; use `cats`.
+* On ComfyUI 0.22.3, `Load Mask` no longer accepts a name with `..` or an absolute name outside the allowed folders.
+* On Linux and macOS, `Load Mask` no longer accepts a file name with a colon as its second character, such as `a:b.png`.
 
 ### Base64 to Image
 

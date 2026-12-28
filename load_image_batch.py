@@ -7,6 +7,12 @@ import numpy as np
 import torch
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+try:
+    from .image_folders import AllowedFolders, FolderRefused, is_allowed, resolve_folder
+except ImportError:
+    # IMPORTANT: retain direct-module discovery for the repository's unittest lane.
+    from image_folders import AllowedFolders, FolderRefused, is_allowed, resolve_folder
+
 
 ALLOWED_IMAGE_EXTENSIONS = (".jpeg", ".jpg", ".png", ".tiff", ".gif", ".bmp", ".webp")
 
@@ -50,7 +56,10 @@ class LoadImageBatch:
                 "path": ("STRING", {
                     "default": "",
                     "multiline": False,
-                    "tooltip": "Directory containing the image batch; paths are validated before execution.",
+                    "tooltip": (
+                        "Folder with the images, inside ComfyUI input, output or temp, or inside a folder "
+                        "registered in TEXT_PROCESSOR_IMAGE_FOLDERS before ComfyUI starts."
+                    ),
                 }),
                 "pattern": ("STRING", {
                     "default": "*",
@@ -83,7 +92,7 @@ class LoadImageBatch:
     # and skips default validation.
     def VALIDATE_INPUTS(cls, path, pattern="*", index=0, mode="single_image"):
         try:
-            image_paths = cls._list_image_paths(str(path), str(pattern))
+            _folder, image_paths = cls._list_image_paths(str(path), str(pattern))
             if str(mode) == "single_image":
                 selected_index = int(index)
                 if selected_index < 0 or selected_index >= len(image_paths):
@@ -108,17 +117,31 @@ class LoadImageBatch:
         return pattern
 
     @staticmethod
-    def _list_image_paths(directory_path: str, pattern: str) -> list[Path]:
-        if not directory_path or not os.path.isdir(directory_path):
-            raise ValueError(f"Load Image Batch path does not exist or is not a directory: {directory_path!r}")
+    def _list_image_paths(directory_path: str, pattern: str) -> tuple[str, list[Path]]:
+        """Returns the resolved folder and the images that match inside the allowed folders."""
+        # One set of allowed folders for the whole listing, so their real forms are computed once.
+        allowed = AllowedFolders()
+        try:
+            folder = resolve_folder(directory_path, working_directory=True, allowed=allowed)
+        except FolderRefused:
+            # IMPORTANT: one text for refused and missing, with the workflow's own text and never a resolved
+            # path, so a caller cannot learn what exists outside the allowed folders.
+            raise ValueError(
+                "Load Image Batch path does not exist or is not a directory, or is outside the allowed folders: "
+                f"ComfyUI input, output and temp, and TEXT_PROCESSOR_IMAGE_FOLDERS. Path: {directory_path!r}"
+            ) from None
 
         pattern = LoadImageBatch._validate_pattern(pattern)
-        glob_pattern = os.path.join(glob.escape(directory_path), pattern)
+        glob_pattern = os.path.join(glob.escape(folder), pattern)
         paths = []
         for file_name in glob.glob(glob_pattern, recursive=True):
             path = Path(file_name)
             if path.is_file() and path.suffix.lower() in ALLOWED_IMAGE_EXTENSIONS:
-                paths.append(path.resolve())
+                resolved = path.resolve()
+                # CRITICAL: check every match. A link inside the folder, or a pattern part that Windows
+                # shortens such as ".. ", leads out although the folder and the pattern passed.
+                if is_allowed(resolved, allowed=allowed):
+                    paths.append(resolved)
 
         paths.sort(key=lambda path: str(path).casefold())
         if not paths:
@@ -126,12 +149,12 @@ class LoadImageBatch:
                 f"No images found in {directory_path!r} matching pattern {pattern!r}. "
                 f"Allowed extensions: {', '.join(ALLOWED_IMAGE_EXTENSIONS)}"
             )
-        return paths
+        return folder, paths
 
     @classmethod
-    def _next_incremental_index(cls, label: str, directory_path: str, pattern: str, count: int) -> int:
+    def _next_incremental_index(cls, label: str, folder: str, pattern: str, count: int) -> int:
         key = str(label)
-        signature = (str(Path(directory_path).resolve()), pattern)
+        signature = (folder, pattern)
         state = cls._incremental_state.get(key)
         if state is None or state.get("signature") != signature:
             index = 0
@@ -175,7 +198,8 @@ class LoadImageBatch:
                     image = image.convert("RGB")
                 return image.copy()
         except (OSError, UnidentifiedImageError) as exc:
-            raise ValueError(f"Failed to load image {str(path)!r}: {exc}") from exc
+            # IMPORTANT: Pillow's message holds the resolved path; do not chain or repeat it.
+            raise ValueError(f"Failed to load image {path.name!r}: {type(exc).__name__}") from None
 
     def load_batch_images(
         self,
@@ -188,14 +212,14 @@ class LoadImageBatch:
         allow_RGBA_output="false",
         filename_text_extension="true",
     ):
-        image_paths = self._list_image_paths(str(path), str(pattern))
+        folder, image_paths = self._list_image_paths(str(path), str(pattern))
         chosen_index = self._choose_index(
             mode=str(mode),
             index=int(index),
             seed=int(seed),
             image_paths=image_paths,
             label=str(label),
-            path=str(path),
+            path=folder,
             pattern=str(pattern),
         )
         chosen_path = image_paths[chosen_index]

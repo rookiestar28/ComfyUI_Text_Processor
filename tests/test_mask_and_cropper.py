@@ -1,5 +1,6 @@
 import importlib
 import inspect
+import os
 import sys
 import tempfile
 import types
@@ -9,6 +10,8 @@ from pathlib import Path
 import numpy as np
 import torch
 from PIL import Image
+
+from image_folder_support import link_directory, make_folder_paths, use_modules
 
 
 def _install_folder_paths_stub(tmp_path):
@@ -23,6 +26,8 @@ def _install_folder_paths_stub(tmp_path):
     folder_paths.get_input_directory = lambda: str(input_dir)
     folder_paths.get_filename_list = lambda _category: []
     folder_paths.get_annotated_filepath = lambda name: str(input_dir / name)
+    folder_paths.annotated_filepath = lambda name: (name, None)
+    folder_paths.get_temp_directory = lambda: str(tmp_path / "temp")
 
     def get_save_image_path(filename_prefix, _output_dir, _width, _height):
         return str(output_dir), filename_prefix, 1, "", filename_prefix
@@ -209,21 +214,98 @@ class MaskNodeBehaviorTests(unittest.TestCase):
 
         self.assertEqual(["nested/mask.png"], input_types["required"]["image"][0])
 
-    def test_load_mask_validate_inputs_uses_host_existence_helper(self):
+    def test_load_mask_does_not_ask_the_host_path_helpers(self):
+        # The oldest supported Core does not keep these inside its folders, so the node has its own check.
+        def refuse(*_args):
+            raise AssertionError("the host helper must not be asked")
+
         folder_paths = sys.modules["folder_paths"]
-        checked = []
-
-        def exists_annotated_filepath(name):
-            checked.append(name)
-            return name == "mask.png"
-
-        folder_paths.exists_annotated_filepath = exists_annotated_filepath
+        folder_paths.exists_annotated_filepath = refuse
+        folder_paths.get_annotated_filepath = refuse
+        Image.new("L", (1, 1), 1).save(self.input_dir / "mask.png")
 
         self.assertTrue(self.mask_nodes.TP_LoadMask.VALIDATE_INPUTS("mask.png"))
+        self.mask_nodes.TP_LoadMask().load_mask("mask.png")
         invalid = self.mask_nodes.TP_LoadMask.VALIDATE_INPUTS("missing.png")
         self.assertIsInstance(invalid, str)
         self.assertIn("Invalid mask image file", invalid)
-        self.assertEqual(["mask.png", "missing.png"], checked)
+
+
+class LoadMaskBoundaryTests(unittest.TestCase):
+    """Load Mask reads only inside the allowed folders, whatever the host's own helpers accept."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve()
+        self.stub, self.folders = make_folder_paths(self.root)
+        self.registered = self.root / "registered"
+        self.registered.mkdir()
+        for path in (self.root / "x.png", self.registered / "mask.png", self.folders["input"] / "mask.png"):
+            Image.new("L", (2, 2), 128).save(path)
+        module, = use_modules(self, self.stub, "mask_nodes", registered=[self.registered])
+        self.node_class = module.TP_LoadMask
+
+    def refuse_like_core(self):
+        """Core 0.47.0 keeps its two helpers inside the folder; 0.22.3 does not."""
+        joined = self.stub.get_annotated_filepath
+        exists = self.stub.exists_annotated_filepath
+
+        def inside(name):
+            path = os.path.abspath(joined(name))
+            root = str(self.folders["input"])
+            return os.path.commonpath((root, path)) == root
+
+        def get_annotated_filepath(name):
+            if not inside(name):
+                raise ValueError("Invalid file path")
+            return joined(name)
+
+        self.stub.get_annotated_filepath = get_annotated_filepath
+        self.stub.exists_annotated_filepath = lambda name: inside(name) and exists(name)
+
+    def assert_loads(self, name):
+        self.assertTrue(self.node_class.VALIDATE_INPUTS(name))
+        self.assertEqual((1, 2, 2), tuple(self.node_class().load_mask(name)[0].shape))
+
+    def assert_refused(self, name):
+        self.assertEqual(f"Invalid mask image file: {name}", self.node_class.VALIDATE_INPUTS(name))
+        with self.assertRaises(ValueError) as caught:
+            self.node_class().load_mask(name)
+        self.assertEqual(f"Invalid mask image file: {name}", str(caught.exception))
+
+    def test_a_parent_name_is_refused(self):
+        self.assert_refused("../x.png")
+
+    def test_an_absolute_file_outside_is_refused(self):
+        self.assert_refused(str(self.root / "x.png"))
+
+    def test_a_link_out_of_the_folder_is_refused(self):
+        external = self.root / "external"
+        external.mkdir()
+        Image.new("L", (2, 2), 1).save(external / "mask.png")
+        link_directory(external, self.folders["input"] / "link")
+
+        self.assert_refused("link/mask.png")
+
+    def test_input_names_and_a_registered_file_are_read_on_both_host_tiers(self):
+        for tier in ("0.22.3", "0.47.0"):
+            if tier == "0.47.0":
+                self.refuse_like_core()
+            with self.subTest(tier=tier):
+                self.assert_loads("mask.png")
+                self.assert_loads("mask.png [input]")
+                self.assert_loads(str(self.registered / "mask.png"))
+                self.assert_refused("../x.png")
+                self.assert_refused(str(self.root / "x.png"))
+                self.assert_refused("missing.png")
+
+    def test_a_broken_file_gives_the_same_text(self):
+        (self.folders["input"] / "broken.png").write_text("not an image", encoding="utf-8")
+
+        with self.assertRaises(ValueError) as caught:
+            self.node_class().load_mask("broken.png")
+        self.assertEqual("Invalid mask image file: broken.png", str(caught.exception))
 
 
 class ImageCropperBehaviorTests(unittest.TestCase):

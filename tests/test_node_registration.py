@@ -46,6 +46,8 @@ class NodeRegistrationTests(unittest.TestCase):
             folder_paths.get_input_directory = lambda: str(tmp_path / "input")
             folder_paths.get_filename_list = lambda _category: []
             folder_paths.get_annotated_filepath = lambda name: str(tmp_path / "input" / name)
+            folder_paths.annotated_filepath = lambda name: (name, None)
+            folder_paths.get_temp_directory = lambda: str(tmp_path / "temp")
 
             def get_save_image_path(filename_prefix, output_dir, _width, _height):
                 return output_dir, filename_prefix, 1, "", filename_prefix

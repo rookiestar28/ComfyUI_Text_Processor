@@ -1,12 +1,14 @@
 import inspect
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import torch
 from PIL import Image
 
-from load_image_batch import LoadImageBatch
+from image_folder_support import link_directory, make_folder_paths, use_modules
 
 
 def _save_image(path: Path, color, mode="RGB", size=(2, 3)):
@@ -17,14 +19,14 @@ def _save_image(path: Path, color, mode="RGB", size=(2, 3)):
 
 class LoadImageBatchTests(unittest.TestCase):
     def setUp(self):
-        LoadImageBatch.clear_state()
-        self.tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self.tmp.name)
-        self.node = LoadImageBatch()
-
-    def tearDown(self):
-        self.tmp.cleanup()
-        LoadImageBatch.clear_state()
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name) / "photos"
+        self.root.mkdir()
+        stub, _folders = make_folder_paths(tmp.name)
+        module, = use_modules(self, stub, "load_image_batch", registered=[self.root])
+        self.node_class = module.LoadImageBatch
+        self.node = self.node_class()
 
     def test_single_image_loads_indexed_file_as_rgb_tensor_and_filename(self):
         _save_image(self.root / "b.png", (20, 30, 40))
@@ -161,7 +163,7 @@ class LoadImageBatchTests(unittest.TestCase):
     def test_validate_inputs_accepts_valid_static_image_match(self):
         _save_image(self.root / "a.png", (1, 2, 3))
 
-        result = LoadImageBatch.VALIDATE_INPUTS(
+        result = self.node_class.VALIDATE_INPUTS(
             path=str(self.root),
             pattern="*.png",
             index=0,
@@ -171,13 +173,13 @@ class LoadImageBatchTests(unittest.TestCase):
         self.assertTrue(result)
 
     def test_validate_inputs_delegates_unrequested_fields_to_host(self):
-        input_types = LoadImageBatch.INPUT_TYPES()
+        input_types = self.node_class.INPUT_TYPES()
         available_inputs = {
             input_name
             for group_name in ("required", "optional")
             for input_name in input_types.get(group_name, {})
         }
-        parameters = inspect.signature(LoadImageBatch.VALIDATE_INPUTS).parameters
+        parameters = inspect.signature(self.node_class.VALIDATE_INPUTS).parameters
         has_var_keyword = any(
             parameter.kind is inspect.Parameter.VAR_KEYWORD
             for parameter in parameters.values()
@@ -205,20 +207,20 @@ class LoadImageBatchTests(unittest.TestCase):
         )
 
     def test_validate_inputs_reports_missing_empty_unsafe_and_index_errors(self):
-        missing = LoadImageBatch.VALIDATE_INPUTS(path=str(self.root / "missing"), pattern="*.png")
+        missing = self.node_class.VALIDATE_INPUTS(path=str(self.root / "missing"), pattern="*.png")
         self.assertIsInstance(missing, str)
         self.assertIn("does not exist", missing)
 
-        empty = LoadImageBatch.VALIDATE_INPUTS(path=str(self.root), pattern="*.png")
+        empty = self.node_class.VALIDATE_INPUTS(path=str(self.root), pattern="*.png")
         self.assertIsInstance(empty, str)
         self.assertIn("No images found", empty)
 
-        unsafe = LoadImageBatch.VALIDATE_INPUTS(path=str(self.root), pattern="../*.png")
+        unsafe = self.node_class.VALIDATE_INPUTS(path=str(self.root), pattern="../*.png")
         self.assertIsInstance(unsafe, str)
         self.assertIn("Unsafe image pattern", unsafe)
 
         _save_image(self.root / "a.png", (1, 2, 3))
-        invalid_index = LoadImageBatch.VALIDATE_INPUTS(
+        invalid_index = self.node_class.VALIDATE_INPUTS(
             path=str(self.root),
             pattern="*.png",
             index=5,
@@ -231,14 +233,142 @@ class LoadImageBatchTests(unittest.TestCase):
         _save_image(self.root / "a.png", (1, 2, 3))
         _save_image(self.root / "b.png", (4, 5, 6))
 
-        result = LoadImageBatch.VALIDATE_INPUTS(
+        result = self.node_class.VALIDATE_INPUTS(
             path=str(self.root),
             pattern="*.png",
             mode="incremental_image",
         )
 
         self.assertTrue(result)
-        self.assertEqual({}, LoadImageBatch._incremental_state)
+        self.assertEqual({}, self.node_class._incremental_state)
+
+
+class LoadImageBatchBoundaryTests(unittest.TestCase):
+    """The node reads only inside ComfyUI's folders and the registered ones."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve()
+        self.stub, self.folders = make_folder_paths(self.root)
+        self.registered = self.root / "registered"
+        self.outside = self.root / "outside"
+        self.registered.mkdir()
+        self.outside.mkdir()
+        _save_image(self.outside / "secret.png", (200, 0, 0))
+        module, = use_modules(self, self.stub, "load_image_batch", registered=[self.registered])
+        self.node_class = module.LoadImageBatch
+        self.node = self.node_class()
+
+    def names(self, path, pattern="*"):
+        """Every file name the node would choose from, in its order."""
+        found = []
+        index = 0
+        while self.node_class.VALIDATE_INPUTS(path=str(path), pattern=pattern, index=index) is True:
+            found.append(self.node.load_batch_images(path=str(path), pattern=pattern, index=index)[1])
+            index += 1
+        return found
+
+    def assert_refused(self, path, pattern="*"):
+        answer = self.node_class.VALIDATE_INPUTS(path=str(path), pattern=pattern)
+        self.assertIsInstance(answer, str)
+        self.assertIn("outside the allowed folders", answer)
+        with self.assertRaisesRegex(ValueError, "outside the allowed folders"):
+            self.node.load_batch_images(path=str(path), pattern=pattern)
+
+    def test_a_folder_outside_the_allowed_ones_is_refused(self):
+        self.assert_refused(self.outside)
+
+    def test_each_comfyui_folder_and_a_registered_one_are_read(self):
+        for folder in (*self.folders.values(), self.registered):
+            with self.subTest(folder=folder.name):
+                _save_image(folder / "a.png", (1, 2, 3))
+                self.assertEqual(["a.png"], self.names(folder))
+
+    def test_relative_names_and_suffixes_reach_the_comfyui_folders(self):
+        for name, folder in self.folders.items():
+            (folder / "cats").mkdir()
+            _save_image(folder / "cats" / f"{name}.png", (1, 2, 3))
+
+        self.assertEqual(["input.png"], self.names("cats"))
+        for name in self.folders:
+            with self.subTest(name=name):
+                self.assertEqual([f"{name}.png"], self.names(f"cats [{name}]"))
+
+    def test_a_relative_name_from_the_working_directory_is_kept(self):
+        cats = self.folders["input"] / "cats"
+        cats.mkdir()
+        _save_image(cats / "a.png", (1, 2, 3))
+
+        with mock.patch("os.getcwd", return_value=str(self.root)):
+            self.assertEqual(["a.png"], self.names("input/cats"))
+
+    def test_a_relative_name_outside_from_the_working_directory_falls_back_to_input(self):
+        # Named breaking case: the old folder is not looked at, so it cannot be probed.
+        for folder, file_name in ((self.root / "cats", "old.png"), (self.folders["input"] / "cats", "new.png")):
+            folder.mkdir()
+            _save_image(folder / file_name, (1, 2, 3))
+
+        with mock.patch("os.getcwd", return_value=str(self.root)):
+            self.assertEqual(["new.png"], self.names("cats"))
+
+    def test_a_link_out_of_the_folder_is_not_followed(self):
+        _save_image(self.registered / "a.png", (1, 2, 3))
+        link_directory(self.outside, self.registered / "out")
+
+        self.assertEqual(["a.png"], self.names(self.registered, "**/*.png"))
+        self.assertEqual(["a.png"], self.names(self.registered, "**/*"))
+        self.assert_refused(self.registered / "out")
+
+    def test_a_pattern_match_behind_a_link_is_dropped(self):
+        link_directory(self.outside, self.registered / "out")
+
+        answer = self.node_class.VALIDATE_INPUTS(path=str(self.registered), pattern="out/*.png")
+        self.assertIn("No images found", answer)
+
+    @unittest.skipUnless(os.name == "nt", "Windows drops the trailing space of a path part")
+    def test_a_pattern_part_that_windows_shortens_cannot_lead_out(self):
+        answer = self.node_class.VALIDATE_INPUTS(path=str(self.registered), pattern=".. /outside/*.png")
+        self.assertIsInstance(answer, str)
+        with self.assertRaises(ValueError):
+            self.node.load_batch_images(path=str(self.registered), pattern=".. /outside/*.png")
+
+    def test_refused_and_missing_folders_give_the_same_text(self):
+        def message(path):
+            answer = self.node_class.VALIDATE_INPUTS(path=path)
+            with self.assertRaises(ValueError) as caught:
+                self.node.load_batch_images(path=path)
+            self.assertEqual(answer, str(caught.exception))
+            return answer.replace(repr(path), "PATH")
+
+        refused = message(str(self.outside))
+        self.assertIn("TEXT_PROCESSOR_IMAGE_FOLDERS", refused)
+        self.assertIn("does not exist", refused)
+        for path in (str(self.root / "absent"), str(self.registered / "absent"), "absent", "../outside", ""):
+            with self.subTest(path=path):
+                self.assertEqual(refused, message(path))
+
+    def test_errors_repeat_the_workflow_text_and_not_the_resolved_path(self):
+        empty = self.folders["input"] / "empty"
+        empty.mkdir()
+        (self.folders["input"] / "bad").mkdir()
+        (self.folders["input"] / "bad" / "broken.png").write_text("not an image", encoding="utf-8")
+
+        self.assertNotIn(str(self.root), self.node_class.VALIDATE_INPUTS(path="empty"))
+        with self.assertRaisesRegex(ValueError, "Failed to load image") as caught:
+            self.node.load_batch_images(path="bad")
+        self.assertNotIn(str(self.root), str(caught.exception))
+        self.assertIsNone(caught.exception.__cause__)
+        self.assertTrue(caught.exception.__suppress_context__)
+
+    def test_the_incremental_position_follows_the_resolved_folder(self):
+        for file_name in ("a.png", "b.png"):
+            _save_image(self.registered / file_name, (1, 2, 3))
+
+        first = self.node.load_batch_images(path=str(self.registered), mode="incremental_image")[1]
+        second = self.node.load_batch_images(path=f"{self.registered}{os.sep}.", mode="incremental_image")[1]
+
+        self.assertEqual(("a.png", "b.png"), (first, second))
 
 
 if __name__ == "__main__":

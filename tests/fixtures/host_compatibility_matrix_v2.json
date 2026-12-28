@@ -806,7 +806,7 @@
       "sha256": "e3d51c97f3f6f6beeab7e9f9b56deaf28918b5629dea99a8acfc088300724a4b", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
     },
     "v3_migration_contracts_v1.json": {
-      "sha256": "b75d4c31eae61e22f85ef3a3daff047e94b0170405e67d531cd44619c97a2401", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+      "sha256": "f90aba2b4cb53433257717488725fe7c844e0476329a79ff23e0f9f074824352", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
     },
     "v3_text_input_workflows_v1.json": {
       "sha256": "2f7889b041a0ac3573b27e60aaec70e3fe2fe2cd081fc1421155da0136ac922b", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"

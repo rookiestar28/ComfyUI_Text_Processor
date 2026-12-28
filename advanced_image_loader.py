@@ -2,9 +2,7 @@
 
 import hashlib
 import logging
-import ntpath
 import os
-import re
 
 import folder_paths
 import numpy as np
@@ -20,6 +18,7 @@ try:
         _payload_from_text,
         _pixels_from_bytes,
     )
+    from .image_folders import is_refused_by_text as _is_refused_by_text
 except ImportError:
     # IMPORTANT: retain direct-module discovery for the repository's unittest lane.
     from base64_image import (
@@ -31,6 +30,7 @@ except ImportError:
         _payload_from_text,
         _pixels_from_bytes,
     )
+    from image_folders import is_refused_by_text as _is_refused_by_text
 
 logger = logging.getLogger(__name__)
 
@@ -70,16 +70,6 @@ def _input_images():
             return sorted(entry.name for entry in entries if _is_listed(entry))
     except OSError:
         return []
-
-
-def _is_refused_by_text(name):
-    """True for every name whose text alone leads out of its folder; needs no file-system call."""
-    if "\0" in name or name[:1] in ("/", "\\") or ntpath.splitdrive(name)[0]:
-        return True
-    if os.name == "nt" and ":" in name:
-        return True  # alternate data stream
-    # Windows drops trailing dots and spaces, so ".. " and "..." must not count as ordinary names.
-    return any(part not in ("", ".") and not part.strip(" .") for part in re.split(r"[\\/]", name))
 
 
 def _read_upload(image):
