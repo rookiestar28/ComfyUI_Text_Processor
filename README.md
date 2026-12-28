@@ -15,6 +15,7 @@ An advanced automation toolkit with 23 production nodes for text processing, reu
 - `Base64 to Image` has new optional inputs and four new outputs: an image connected to `encode_image` is given out as
   base64 text, as a data URI, and with its MIME type, in PNG, JPEG, or WEBP.
 - Decoding is unchanged, and saved workflows give the same results.
+- Host tooltips now cover all 182 visible inputs across 23 nodes.
 
 </details>
 
@@ -72,6 +73,19 @@ An advanced automation toolkit with 23 production nodes for text processing, reu
 - A workflow that reads another folder stops with an error until that folder is
   listed. See [Allowed image folders](#allowed-image-folders) for the setup and
   for every case that changes.
+- To start your list, copy `image_folders.example.txt`. Changes to the list take
+  effect at the next run, without a restart.
+
+</details>
+
+<details>
+
+<summary><strong>Publishing tools checked before every release</strong></summary>
+
+- Every pull request and push now checks that the publishing tools can be installed,
+  so a version conflict shows up before a release instead of during it.
+- Updated the publishing tools, including a security fix in one of their
+  dependencies. The node pack itself still needs no additional packages.
 
 </details>
 
@@ -353,6 +367,7 @@ If you prefer terminal commands or don't use the Manager:
 
 * **Fonts:** Place your `.ttf` or `.otf` files in `ComfyUI/custom_nodes/ComfyUI_Text_Processor/fonts/` for the *Add Text to Image* node.
 * **Wildcards:** Place your wildcard text files in `ComfyUI/wildcards/` or `ComfyUI/custom_nodes/ComfyUI_Text_Processor/wildcards/`.
+* **Image folders:** To let the image loaders read folders outside ComfyUI's input, output, and temp folders, copy `image_folders.example.txt` to `image_folders.txt` in `ComfyUI/custom_nodes/ComfyUI_Text_Processor/` and list one folder per line. See [Allowed image folders](#allowed-image-folders).
 
 ---
 
