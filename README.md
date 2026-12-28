@@ -10,6 +10,17 @@ An advanced automation toolkit with 23 production nodes for text processing, reu
 
 <details>
 
+<summary><strong>Load Image Batch advances on every prompt and accepts linked inputs</strong></summary>
+
+- Fixed: in `incremental_image` mode, queuing the same prompt again returned the
+  cached image instead of the next one.
+- Fixed: a `path`, `pattern`, or `index` connected from another node stopped the
+  prompt before it started.
+
+</details>
+
+<details>
+
 <summary><strong>Text Storage no longer loses entries</strong></summary>
 
 - Fixed: with a damaged or empty `text_storage.json`, the next save replaced all
@@ -762,7 +773,7 @@ Resize image batches with direct size controls, aspect-ratio target calculation,
 
 Image and mask IO utilities for workflows that need to load batch images or persist mask data.
 
-* **Load Image Batch:** Loads one static `IMAGE` from a directory by `path` + relative `pattern`, with single, incremental, or seeded-random selection. The directory must be one of the [allowed image folders](#allowed-image-folders). When ComfyUI validation hooks are available, invalid folders, empty matches, unsafe patterns, and out-of-range fixed indexes are reported before execution. Registered as `LoadImageBatch`.
+* **Load Image Batch:** Loads one static `IMAGE` from a directory by `path` + relative `pattern`, with single, incremental, or seeded-random selection. The directory must be one of the [allowed image folders](#allowed-image-folders). When ComfyUI validation hooks are available, invalid folders, empty matches, unsafe patterns, and out-of-range fixed indexes are reported before execution. In `incremental_image` mode every queued prompt loads the next image, so the nodes after it run every time; `single_image` and `random` stay cached. `path`, `pattern`, and `index` can also come from another node. Registered as `LoadImageBatch`.
 * **Save Mask:** Writes masks to the ComfyUI output directory as PNG files, reports them to the ComfyUI preview UI, and returns the original `MASK` unchanged for downstream chaining. With `on_empty_mask` set to `skip` (default), an empty upstream mask saves nothing and prints a terminal warning instead of stopping the workflow; `error` stops with an error.
 * **Load Mask:** Loads supported image files from the ComfyUI input directory and converts them to `MASK`. An API prompt may also name a file in another [allowed image folder](#allowed-image-folders).
 * **ComfyUI Integration:** Uses ComfyUI input/output path helpers when available.

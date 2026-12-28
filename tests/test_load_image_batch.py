@@ -1,4 +1,5 @@
 import inspect
+import math
 import os
 import tempfile
 import unittest
@@ -242,6 +243,74 @@ class LoadImageBatchTests(unittest.TestCase):
         self.assertTrue(result)
         self.assertEqual({}, self.node_class._incremental_state)
 
+    def is_changed(self, **changes):
+        values = dict(mode="single_image", seed=0, index=0, label="Batch 001", path=str(self.root), pattern="*",
+                      allow_RGBA_output="false", filename_text_extension="true")
+        values.update(changes)
+        return self.node_class.IS_CHANGED(**values)
+
+    def test_incremental_mode_runs_on_every_prompt(self):
+        first, second = self.is_changed(mode="incremental_image"), self.is_changed(mode="incremental_image")
+
+        self.assertTrue(math.isnan(first) and math.isnan(second))
+        # Core compares cache keys inside containers, where the same object is equal even when it is NaN.
+        self.assertIsNot(first, second)
+        self.assertNotEqual([first], [second])
+
+    def test_a_linked_mode_runs_on_every_prompt(self):
+        self.assertTrue(math.isnan(self.is_changed(mode=None)))
+
+    def test_single_and_random_mode_keep_the_cache(self):
+        answers = [
+            self.is_changed(),
+            self.is_changed(mode="random", seed=7),
+            self.is_changed(path=str(self.root / "absent"), index=9),
+            self.is_changed(path=None, pattern=None, index=None, label=None, seed=None),
+        ]
+
+        self.assertEqual(1, len(set(answers)), answers)
+        self.assertEqual(answers[0], answers[0])
+
+    def test_is_changed_names_every_input_with_a_default(self):
+        schema = self.node_class.INPUT_TYPES()
+        parameters = inspect.signature(self.node_class.IS_CHANGED).parameters
+
+        self.assertEqual({*schema["required"], *schema["optional"]}, set(parameters))
+        for name, parameter in parameters.items():
+            with self.subTest(name=name):
+                self.assertIsNot(inspect.Parameter.empty, parameter.default)
+                self.assertNotIn(parameter.kind, (parameter.VAR_KEYWORD, parameter.VAR_POSITIONAL))
+
+    def test_is_changed_reads_nothing_and_advances_nothing(self):
+        _save_image(self.root / "a.png", (255, 0, 0))
+        _save_image(self.root / "b.png", (0, 255, 0))
+        first = self.node.load_batch_images(path=str(self.root), mode="incremental_image")[1]
+        before = dict(self.node_class._incremental_state)
+
+        with mock.patch("glob.glob", side_effect=AssertionError("listed")):
+            self.is_changed(mode="incremental_image")
+
+        self.assertEqual(before, self.node_class._incremental_state)
+        second = self.node.load_batch_images(path=str(self.root), mode="incremental_image")[1]
+        self.assertEqual(("a.png", "b.png"), (first, second))
+
+    def test_validation_passes_linked_inputs_to_the_node(self):
+        _save_image(self.root / "a.png", (255, 0, 0))
+
+        for values in (
+            dict(path=None),
+            dict(path=str(self.root), pattern=None),
+            dict(path=str(self.root), index=None),
+            dict(path=str(self.root), mode=None, index=99),
+            dict(path=None, pattern=None, index=None, mode=None),
+        ):
+            with self.subTest(values=values):
+                self.assertIs(True, self.node_class.VALIDATE_INPUTS(**values))
+
+    def test_a_linked_index_still_checks_the_folder(self):
+        self.assertIn("does not exist", self.node_class.VALIDATE_INPUTS(path=str(self.root / "absent"), index=None))
+        self.assertIn("No images found", self.node_class.VALIDATE_INPUTS(path=str(self.root), index=None))
+
 
 class LoadImageBatchBoundaryTests(unittest.TestCase):
     """The node reads only inside ComfyUI's folders and the registered ones."""
@@ -360,6 +429,12 @@ class LoadImageBatchBoundaryTests(unittest.TestCase):
         self.assertNotIn(str(self.root), str(caught.exception))
         self.assertIsNone(caught.exception.__cause__)
         self.assertTrue(caught.exception.__suppress_context__)
+
+    def test_a_linked_path_outside_is_refused_when_the_node_runs(self):
+        self.assertIs(True, self.node_class.VALIDATE_INPUTS(path=None))
+
+        with self.assertRaisesRegex(ValueError, "outside the allowed folders"):
+            self.node.load_batch_images(path=str(self.outside))
 
     def test_the_incremental_position_follows_the_resolved_folder(self):
         for file_name in ("a.png", "b.png"):

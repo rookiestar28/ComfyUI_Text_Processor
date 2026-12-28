@@ -31,5 +31,8 @@ reads `input/cats` unless `<working directory>/cats` is itself allowed.
 
 Only supported static image files that match `pattern` are considered. Incremental
 mode advances independently for each `label` and wraps within the current file list.
+It runs on every queued prompt, so the nodes connected after it run again too.
+`path`, `pattern`, and `index` can also come from another node; they are then
+checked when the node runs.
 Random mode uses `seed` for repeatable selection. The outputs are the decoded image
 tensor and selected filename text.

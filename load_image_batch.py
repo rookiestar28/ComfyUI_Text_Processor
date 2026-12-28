@@ -88,12 +88,27 @@ class LoadImageBatch:
     OUTPUT_TOOLTIPS = ("Loaded image tensor.", "Selected filename text.")
 
     @classmethod
+    # IMPORTANT: name every input, each with a default, and do not use **kwargs. ComfyUI passes all of them; one
+    # that is missing here raises inside ComfyUI, which then runs the node on every prompt in every mode.
+    def IS_CHANGED(cls, mode=None, seed=None, index=None, label=None, path=None, pattern=None,
+                   allow_RGBA_output=None, filename_text_extension=None):
+        # incremental_image must run on every prompt to move on; None is a linked mode, so it may be that one.
+        if mode is None or mode == "incremental_image":
+            # CRITICAL: a new float each time, never math.nan. ComfyUI compares these inside containers, where one
+            # and the same object counts as equal, and the node would then be served from the cache.
+            return float("nan")
+        return ""
+
+    @classmethod
     # IMPORTANT: do not add **kwargs; ComfyUI treats it as claiming every input
     # and skips default validation.
     def VALIDATE_INPUTS(cls, path, pattern="*", index=0, mode="single_image"):
+        # ComfyUI passes None for a linked input. load_batch_images runs the same checks on the real values.
+        if path is None or pattern is None:
+            return True
         try:
             _folder, image_paths = cls._list_image_paths(str(path), str(pattern))
-            if str(mode) == "single_image":
+            if str(mode) == "single_image" and index is not None:
                 selected_index = int(index)
                 if selected_index < 0 or selected_index >= len(image_paths):
                     return f"Invalid image index {selected_index}; valid range is 0..{len(image_paths) - 1}."
