@@ -65,6 +65,14 @@ jobs:
           --require-hashes --only-binary=:all:
           -r .github/requirements-ci.txt
 
+      - name: Check that the publication lock can be installed
+        # The publish jobs install that lock only when a release is already on main; without this step a
+        # pin that cannot be installed first shows up there. It installs nothing and needs no secret.
+        run: >-
+          python -m pip install --dry-run --ignore-installed
+          --require-hashes --only-binary=:all:
+          -r .github/requirements-publish.txt
+
       - name: Validate exact clean checkout before execution
         run: python scripts/validate_publish_candidate.py validate --expected-sha "$GITHUB_SHA"
 

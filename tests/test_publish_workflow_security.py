@@ -11,6 +11,11 @@ PRECOMMIT_CONFIG = ROOT / ".pre-commit-config.yaml"
 LINUX_FULL_GATE = ROOT / "scripts" / "run_full_tests_linux.sh"
 WINDOWS_FULL_GATE = ROOT / "scripts" / "run_full_tests_windows.ps1"
 FULL_SHA = re.compile(r"^[0-9a-f]{40}$")
+LOCK_CHECK_NAME = "name: Check that the publication lock can be installed"
+LOCK_CHECK_COMMAND = (
+    "python -m pip install --dry-run --ignore-installed --require-hashes --only-binary=:all: "
+    "-r .github/requirements-publish.txt"
+)
 
 
 def audit_locked_package(
@@ -74,8 +79,33 @@ def audit_virtualenv_lock(ci_text: str) -> list[str]:
     return findings
 
 
+def audit_semver_lock(publish_text: str) -> list[str]:
+    # CRITICAL: 3.1.3 fixes GHSA-3qgw-g8j9-rcg4. comfy-cli 1.33.0 refuses 3.2 and later, so a newer pin
+    # cannot be installed and would block the publication of a release.
+    findings = audit_locked_package(publish_text, "semver", (3, 1, 3))
+    pin = re.search(r"(?m)^semver==(\d+)\.(\d+)", publish_text)
+    if pin and (int(pin.group(1)), int(pin.group(2))) >= (3, 2):
+        findings.append("semver:above_supported_range")
+    return findings
+
+
+def audit_lock_check(text: str) -> list[str]:
+    """The validate job must hold one step that resolves the publication lock and can never be passed over."""
+    validate = text.split("\n  validate:\n", 1)[-1].split("\n  publication-readiness:\n", 1)[0]
+    steps = [step for step in re.split(r"(?m)^      - ", validate) if step.startswith(LOCK_CHECK_NAME + "\n")]
+    if len(steps) != 1:
+        return ["lock_check_missing"]
+    # IMPORTANT: compare the whole step, not single tokens: "|| true", "; true", a pipe or a key such as if:
+    # would all keep the tokens. Only comments at the level of the step keys are left out; a "#" line inside
+    # the folded command belongs to the command.
+    lines = [line.strip() for line in steps[0].splitlines()[1:] if line.strip() and not line.startswith("        #")]
+    if lines[:1] != ["run: >-"] or " ".join(lines[1:]) != LOCK_CHECK_COMMAND:
+        return ["lock_check_changed"]
+    return []
+
+
 def audit_workflow(text):
-    findings = []
+    findings = audit_lock_check(text)
     lowered = text.lower()
     for forbidden in (
         "pull_request_target",
@@ -124,7 +154,7 @@ def audit_workflow(text):
 
     if text.count("persist-credentials: false") != 3:
         findings.append("checkout_credentials")
-    if text.count("--require-hashes --only-binary=:all:") != 3:
+    if text.count("--require-hashes --only-binary=:all:") != 4:
         findings.append("dependency_hash_boundary")
     if text.count("validate_publish_candidate.py release") != 2:
         findings.append("release_recheck")
@@ -206,7 +236,41 @@ class PublishWorkflowSecurityTests(unittest.TestCase):
         self.assertNotIn("--extra-index-url", ci_text)
         self.assertRegex(ci_text, r"torch @ https://download\.pytorch\.org/.+#sha256=[0-9a-f]{64}")
         self.assertRegex(ci_text, r"torchvision @ https://download\.pytorch\.org/.+#sha256=[0-9a-f]{64}")
-        self.assertIn("comfy-cli==1.16.0", PUBLISH_LOCK.read_text(encoding="utf-8"))
+        self.assertIn("comfy-cli==1.33.0", PUBLISH_LOCK.read_text(encoding="utf-8"))
+
+    def test_publish_lock_pins_patched_semver_that_comfy_cli_accepts(self):
+        self.assertEqual([], audit_semver_lock(PUBLISH_LOCK.read_text(encoding="utf-8")))
+
+    def test_semver_audit_rejects_old_new_and_unhashed_pins(self):
+        pin = "semver=={} \\\n    --hash=sha256:" + "a" * 64 + "\n"
+        self.assertEqual([], audit_semver_lock(pin.format("3.1.3")))
+        self.assertEqual(["semver:below_security_floor"], audit_semver_lock(pin.format("3.0.4")))
+        self.assertEqual(["semver:above_supported_range"], audit_semver_lock(pin.format("3.2.2")))
+        self.assertEqual(["semver:missing_or_invalid_hash"], audit_semver_lock("semver==3.1.3 \\\n"))
+
+    def test_lock_check_audit_rejects_a_weakened_step(self):
+        command_end = "-r .github/requirements-publish.txt\n\n      - name: Validate exact clean checkout before"
+        cases = {
+            "or_true": (command_end, command_end.replace(".txt", ".txt || true", 1)),
+            "then_true": (command_end, command_end.replace(".txt", ".txt; true", 1)),
+            "piped": (command_end, command_end.replace(".txt", ".txt | cat", 1)),
+            "other_lock": (command_end, command_end.replace("requirements-publish", "requirements-ci", 1)),
+            "comment_in_command": (
+                # The publish job repeats the option lines, so the anchor starts in the check step's own option.
+                "--ignore-installed\n          --require-hashes --only-binary=:all:",
+                "--ignore-installed\n          # --require-hashes --only-binary=:all:",
+            ),
+            "no_dry_run": (" --dry-run", ""),
+            "uses_installed": (" --ignore-installed", ""),
+            "skippable": (LOCK_CHECK_NAME + "\n", LOCK_CHECK_NAME + "\n        if: github.event_name == 'push'\n"),
+            "renamed": (LOCK_CHECK_NAME, "name: Resolve something"),
+        }
+        for label, (old, new) in cases.items():
+            with self.subTest(label=label):
+                self.assertEqual(1, self.text.count(old))
+                findings = audit_lock_check(self.text.replace(old, new))
+                self.assertEqual(1, len(findings), findings)
+                self.assertTrue(findings[0].startswith("lock_check_"))
 
     def test_ci_lock_pins_pillow_at_complete_security_floor(self):
         ci_text = CI_LOCK.read_text(encoding="utf-8")
