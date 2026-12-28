@@ -10,6 +10,16 @@ An advanced automation toolkit with 23 production nodes for text processing, reu
 
 <details>
 
+<summary><strong>Text Storage no longer loses entries</strong></summary>
+
+- Fixed: with a damaged or empty `text_storage.json`, the next save replaced all
+  older entries with the new one. The damaged file is now kept under a new name.
+- Saving replaces a file only after the new content is complete.
+
+</details>
+
+<details>
+
 <summary><strong>Load Image Batch and Load Mask read only from allowed folders</strong></summary>
 
 - **Changed behavior:** `Load Image Batch` and `Load Mask` now read only inside the
@@ -442,6 +452,11 @@ Saves text content to a file or internal database.
   * **`storage_format`**:
     * `json`: Saves as a key inside the internal `text_storage.json` database.
     * `txt`: Saves as a standalone `.txt` file for easy external editing.
+* **Your entries are kept safe:**
+  * A file is replaced only after the new content has been written completely, so a full disk, a crash, or text that cannot be saved leaves the old file as it was.
+  * If `text_storage.json` is damaged or empty, the next JSON save renames it to `text_storage.json.damaged-<date>-<time>`, prints a terminal warning, and starts a new file. Nothing is repaired automatically; your old entries are still in the renamed file.
+  * If `text_storage.json` cannot be read, for example because another program has locked it, a JSON save writes nothing and prints a terminal warning.
+  * A read-only file is not replaced. Custom Windows access lists and hard links on a storage file are not carried over when it is replaced.
 
 #### **Text Storage (Reader)**
 

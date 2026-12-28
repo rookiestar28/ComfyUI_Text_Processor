@@ -3,6 +3,8 @@ import json
 import time
 import re
 import glob
+import shutil
+import uuid
 from datetime import datetime
 from importlib import import_module
 
@@ -22,6 +24,101 @@ def _resolve_user_storage_dir():
     except Exception:
         pass
     return None
+
+def _read_store(json_file):
+    """Returns (entries, state): "ok", "missing", "damaged" or "unreadable"."""
+    try:
+        # utf-8-sig: a file saved by Notepad with a byte-order mark is intact.
+        with open(json_file, "r", encoding="utf-8-sig") as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        # Not os.path.exists: it also says False when stat fails, and a save would then replace the file.
+        return {}, "missing"
+    except OSError:
+        return {}, "unreadable"
+    except (ValueError, RecursionError):  # invalid JSON, wrong encoding, nested too deep
+        return {}, "damaged"
+    if not isinstance(data, dict):
+        return {}, "damaged"
+    return data, "ok"
+
+
+def _replace_when_free(source, target):
+    """os.replace, retried for about a second: on Windows a reader can hold the target for a moment."""
+    for _attempt in range(19):
+        try:
+            os.replace(source, target)
+            return
+        except PermissionError:
+            time.sleep(0.05)
+    os.replace(source, target)
+
+
+def _write_text_safely(path, text):
+    """Writes text so that the old file stays whole unless the new one is complete."""
+    # CRITICAL: never open the target itself with "w". That empties it at once, so a full disk, a crash or
+    # an unencodable character leaves an empty file, and the user's entries are gone.
+    target = os.path.realpath(path)  # write through a link, so that the link stays
+    try:
+        os.stat(target)
+        exists = True
+    except FileNotFoundError:
+        exists = False  # any other error passes on: a file that cannot be examined is not replaced
+    if exists and not os.access(target, os.W_OK):
+        # os.replace would overwrite a read-only file on Linux and macOS.
+        raise PermissionError(f"Text Storage file is read-only: {os.path.basename(target)}")
+
+    # A short name of its own that does not end in .txt, which would list it as an entry.
+    temporary = os.path.join(os.path.dirname(target), f".ts-{uuid.uuid4().hex[:16]}.tmp")
+    created = False
+    try:
+        with open(temporary, "x", encoding="utf-8") as f:
+            created = True
+            if exists:
+                shutil.copymode(target, temporary)  # before the content: a private file stays private
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        _replace_when_free(temporary, target)
+        created = False
+    finally:
+        if created:
+            try:
+                os.remove(temporary)
+            except OSError:
+                pass
+
+
+def _set_damaged_aside(json_file):
+    """Renames a damaged JSON file and returns its new name, or None when that fails."""
+    target = os.path.realpath(json_file)
+    stem = os.path.join(
+        os.path.dirname(target),
+        f"{os.path.basename(json_file)}.damaged-{datetime.now():%Y%m%d-%H%M%S}",
+    )
+    name, counter = stem, 1
+    try:
+        while True:
+            try:
+                # CRITICAL: claim the name first. Renaming onto an existing file silently replaces it on
+                # Linux and macOS, which would destroy an earlier damaged copy.
+                with open(name, "x"):
+                    break
+            except FileExistsError:
+                counter += 1
+                name = f"{stem}-{counter}"
+    except OSError:
+        return None
+    try:
+        _replace_when_free(target, name)
+    except OSError:
+        try:
+            os.remove(name)  # the empty placeholder
+        except OSError:
+            pass
+        return None
+    return os.path.basename(name)
+
 
 class SimpleFileLock:
 
@@ -91,21 +188,19 @@ class TextStorageHandler:
         os.makedirs(self.storage_dir, exist_ok=True)
         if not os.path.exists(self.json_file):
             with SimpleFileLock(self.json_file):
-                if not os.path.exists(self.json_file):
-                    with open(self.json_file, 'w', encoding='utf-8') as f:
+                try:
+                    # Exclusive mode: the first creation can never replace a file that is there after all.
+                    with open(os.path.realpath(self.json_file), 'x', encoding='utf-8') as f:
                         json.dump({}, f, indent=2)
+                except FileExistsError:
+                    pass
 
     def _sanitize_filename(self, name):
         return re.sub(r'[\\/?:|"<>]+', "", name).strip()
 
     def _load_json_file(self, json_file):
-        try:
-            if os.path.exists(json_file):
-                with open(json_file, 'r', encoding='utf-8') as f:
-                    return json.load(f)
-        except (json.JSONDecodeError, FileNotFoundError):
-            return {}
-        return {}
+        """The entries for listing and reading; a damaged or unreadable file has none."""
+        return _read_store(json_file)[0]
 
     def load_json_data(self):
         return self._load_json_file(self.json_file)
@@ -218,8 +313,7 @@ class TextStorageHandler:
                     data = self._load_json_file(json_file)
                     if target_name in data:
                         del data[target_name]
-                        with open(json_file, 'w', encoding='utf-8') as f:
-                            json.dump(data, f, indent=2)
+                        _write_text_safely(json_file, json.dumps(data, indent=2))
                         print(f"[TextStorage] Deleted key from JSON: {target_name}")
                         deleted = True
                 
@@ -243,15 +337,26 @@ class TextStorageHandler:
 
                 if storage_format == "txt":
                     txt_path = os.path.join(self.storage_dir, f"{final_name}.txt")
-                    with open(txt_path, 'w', encoding='utf-8') as f:
-                        f.write(content)
+                    _write_text_safely(txt_path, content)
                     print(f"[TextStorage] Saved to TXT: {final_name}.txt")
                     
                 else: # json
-                    data = self.load_json_data()
+                    # CRITICAL: a file that cannot be read is not an empty file. Treating it as one and
+                    # saving deletes all the user's entries.
+                    data, state = _read_store(self.json_file)
+                    if state == "unreadable":
+                        print("[TextStorage] Warning: text_storage.json cannot be read; nothing was saved.")
+                        return
+                    if state == "damaged":
+                        kept = _set_damaged_aside(self.json_file)
+                        if kept is None:
+                            print("[TextStorage] Warning: text_storage.json is damaged and cannot be renamed; "
+                                  "nothing was saved.")
+                            return
+                        print(f"[TextStorage] Warning: text_storage.json was damaged. It is kept as {kept}; "
+                              "a new file is started.")
                     data[final_name] = content
-                    with open(self.json_file, 'w', encoding='utf-8') as f:
-                        json.dump(data, f, indent=2)
+                    _write_text_safely(self.json_file, json.dumps(data, indent=2))
                     print(f"[TextStorage] Saved to JSON: {final_name}")
 
         TextStorageHandler.storage_version += 1
