@@ -2,51 +2,56 @@ import { app } from "../../scripts/app.js";
 
 const EXTENSION_NAME = "ComfyUI.TextProcessor.AdvancedTextFilterInputOrder";
 const NODE_ID = "AdvancedTextFilter";
-const FIELD = "insert_text";
+const FIELDS = ["insert_text", "insert_on_new_line"];
 const SHOWN_AFTER = "replace_with_text";
 const SAVED_AFTER = "replacement_rules";
 const WRAPPED_NODE_TYPES = new WeakSet();
 
-// CRITICAL: workflows store widget values by position. The Python node declares insert_text last, so workflows
-// saved before it existed still fit, and saved data keeps that order. Only the place on screen changes here. Do not
-// move the input in the Python node instead: every later value of a saved workflow would land in the wrong field.
+// CRITICAL: workflows store widget values by position. The Python node declares these fields last, in this order, so
+// workflows saved before they existed still fit, and saved data keeps that order. Only the place on screen changes here.
+// Do not move the inputs in the Python node instead: every later value of a saved workflow would land in the wrong field.
 
-function showFieldInPlace(node) {
-  const widgets = [...(node.widgets ?? [])];
-  const from = widgets.findIndex((widget) => widget?.name === FIELD);
-  if (from < 0 || !widgets.some((widget) => widget?.name === SHOWN_AFTER)) {
-    return;
+/** The widgets with the fields directly after the named one, or null when a needed widget is missing. */
+function withFieldsAfter(widgets, name) {
+  const fields = FIELDS.map((field) => widgets.find((widget) => widget?.name === field)).filter(Boolean);
+  const others = widgets.filter((widget) => !fields.includes(widget));
+  const anchors = [SHOWN_AFTER, SAVED_AFTER].map((anchor) => others.findIndex((widget) => widget?.name === anchor));
+  if (fields.length === 0 || anchors.includes(-1)) {
+    return null;
   }
-  const [field] = widgets.splice(from, 1);
-  widgets.splice(widgets.findIndex((widget) => widget?.name === SHOWN_AFTER) + 1, 0, field);
-  // One splice: newer frontends copy every change of this list into their own store.
-  node.widgets.splice(0, node.widgets.length, ...widgets);
+  others.splice(others.findIndex((widget) => widget?.name === name) + 1, 0, ...fields);
+  return others;
 }
 
-/** The places of the field among the stored values: on screen and in saved data. Null when they are the same. */
-function fieldPositions(node) {
-  const stored = (node.widgets ?? []).filter((widget) => widget && widget.serialize !== false);
-  const shown = stored.findIndex((widget) => widget.name === FIELD);
-  const saved = stored.findIndex((widget) => widget.name === SAVED_AFTER);
-  return shown >= 0 && shown < saved ? { shown, saved, value: stored[shown].value } : null;
+function showFieldsInPlace(node) {
+  const widgets = withFieldsAfter([...(node.widgets ?? [])], SHOWN_AFTER);
+  if (widgets) {
+    // One splice: newer frontends copy every change of this list into their own store.
+    node.widgets.splice(0, node.widgets.length, ...widgets);
+  }
 }
 
-function toShownOrder(values, { shown, saved, value }) {
-  const result = [...values];
-  // A workflow saved before the field existed ends earlier: the field keeps the value it has.
-  const own = result.length > saved ? result.splice(saved, 1)[0] : value;
-  if (result.length >= shown) {
-    result.splice(shown, 0, own);
-  }
-  return result;
+/** The widgets that store a value, in the order on screen and in the order of saved data. */
+function storedOrders(node) {
+  const shown = [...(node.widgets ?? [])].filter((widget) => widget && widget.serialize !== false);
+  const saved = withFieldsAfter(shown, SAVED_AFTER);
+  return saved ? { shown, saved } : null;
+}
+
+function toShownOrder(values, { shown, saved }) {
+  const known = shown.map((widget) => {
+    const index = saved.indexOf(widget);
+    // A workflow saved before a field existed ends earlier: the field keeps the value it has.
+    return index < values.length ? values[index] : widget.value;
+  });
+  return [...known, ...values.slice(saved.length)];
 }
 
 function toSavedOrder(values, { shown, saved }) {
-  const result = [...values];
-  if (result.length > saved) {
-    result.splice(saved, 0, ...result.splice(shown, 1));
+  if (values.length < shown.length) {
+    return values;
   }
-  return result;
+  return [...saved.map((widget) => values[shown.indexOf(widget)]), ...values.slice(shown.length)];
 }
 
 function wrapTargetNode(nodeType, nodeData) {
@@ -59,23 +64,23 @@ function wrapTargetNode(nodeType, nodeData) {
 
   prototype.onNodeCreated = function onNodeCreatedWrapper(...args) {
     const result = onNodeCreated?.apply(this, args);
-    showFieldInPlace(this);
+    showFieldsInPlace(this);
     return result;
   };
 
   prototype.configure = function configureWrapper(info, ...rest) {
-    const positions = Array.isArray(info?.widgets_values) ? fieldPositions(this) : null;
-    const shownInfo = positions
-      ? { ...info, widgets_values: toShownOrder(info.widgets_values, positions) }
+    const orders = Array.isArray(info?.widgets_values) ? storedOrders(this) : null;
+    const shownInfo = orders
+      ? { ...info, widgets_values: toShownOrder(info.widgets_values, orders) }
       : info;
     return configure.call(this, shownInfo, ...rest);
   };
 
   prototype.onSerialize = function onSerializeWrapper(data, ...rest) {
     const result = onSerialize?.call(this, data, ...rest);
-    const positions = Array.isArray(data?.widgets_values) ? fieldPositions(this) : null;
-    if (positions) {
-      data.widgets_values = toSavedOrder(data.widgets_values, positions);
+    const orders = Array.isArray(data?.widgets_values) ? storedOrders(this) : null;
+    if (orders) {
+      data.widgets_values = toSavedOrder(data.widgets_values, orders);
     }
     return result;
   };

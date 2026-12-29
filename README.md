@@ -14,8 +14,9 @@ An advanced automation toolkit with 23 production nodes for text processing, reu
 
 - New operations `insert between`, `insert before start text`, and `insert after start text`
   add the text of the new `insert_text` field at the first match and keep all other text.
+- The new `insert_on_new_line` switch starts the added text on a new line.
 - Saved workflows and API prompts keep working, and every value stays in its field.
-- Host tooltips now cover all 183 visible inputs across 23 nodes.
+- Host tooltips now cover all 184 visible inputs across 23 nodes.
 
 </details>
 
@@ -389,7 +390,7 @@ If you prefer terminal commands or don't use the Manager:
 * **Validated Desktop floor:** Desktop 0.9.4 with Core 0.22.3 and Frontend 1.43.18 is the oldest host combination covered by the compatibility contract.
 * **Compatibility evidence:** Core 0.29.0 / Frontend 1.49.1 is a historical contract snapshot. Offline source-derived regressions now distinguish the Desktop floor, Core 0.47.0 with its declared Frontend 1.60.3, and independent Frontend 1.61.11 sources observed on 2026-12-03, including the separate graph that Frontend 1.61 keeps for each open workflow. The 2026-10-29 observations (Core 0.43.0, Frontends 1.57.6 and 1.60.0) remain as historical fixtures. The Core and independent Frontend checkouts include commits after their version tags. These tests exercise local facades and the node pack; they do not certify execution on those host builds or change the minimum supported version.
 * **Node API posture:** Production nodes remain on V1 for compatibility. V3 migration is intentionally deferred until ComfyUI publishes a stable node API newer than the experimental `v0_0_2` contract.
-* **In-app guidance:** All 183 visible node inputs provide host tooltips, and 10 complex nodes also provide fallback Markdown help in ComfyUI's node-help surface.
+* **In-app guidance:** All 184 visible node inputs provide host tooltips, and 10 complex nodes also provide fallback Markdown help in ComfyUI's node-help surface.
 
 ---
 
@@ -447,7 +448,8 @@ This group adds the text of the `insert_text` field at the first match and keeps
 
 * The full text comes out of `processed_text (Target)`; `remaining_text` is empty.
 * `insert_text` is added exactly as typed. `use_regex` applies only to the markers, and `case_conversion` does not change the added text.
-* When a marker is missing, nothing is inserted and `if_not_found` decides the result. An empty `insert_text` leaves the text unchanged.
+* **`insert_on_new_line`** (off by default) is the switch below `insert_text`. When on, it always adds one line break before the added text, so `A[old]B` with `insert between` gives `A[old`, then `X]B` on the next line. It also works when `insert_text` is connected to another node. It does not check for a line break that is already there.
+* When a marker is missing, nothing is inserted and `if_not_found` decides the result. An empty `insert_text` leaves the text unchanged, also with `insert_on_new_line` on.
 * To add a tag to a prompt section such as `quality: masterpiece;`, use `insert between` with `start_text` `quality:`, `end_text` `;`, and `insert_text` `, best quality`. The result is `quality: masterpiece, best quality;`.
 
 #### D. Text Cleanup
@@ -484,7 +486,7 @@ Designed for Img2Text workflows or bulk cleaning.
 * **Missing-match policy:** For every search, extraction, boundary, and LLM parsing operation, "return original text" sends the preprocessed input to processed_text and an empty string to remaining_text; "return empty string" reverses those outputs; "trigger error" raises a node error with a static reason.
 * **Preprocessing order:** external_text concatenation and case conversion happen before matching, so fallback output uses the fully preprocessed input.
 * **First-match markers:** With LEFT<MARK>RIGHT, extracting before returns LEFT / <MARK>RIGHT, removing before returns <MARK>RIGHT / LEFT, extracting after returns RIGHT / LEFT<MARK>, and removing after returns LEFT<MARK> / RIGHT.
-* **Insertion:** insert_text is added as typed at the first match, remaining_text is empty, and neither use_regex nor case_conversion changes the added text. When a marker is missing, nothing is inserted and the missing-match policy applies.
+* **Insertion:** insert_text is added as typed at the first match, after one line break when insert_on_new_line is on, remaining_text is empty, and neither use_regex nor case_conversion changes the added text. When a marker is missing, nothing is inserted and the missing-match policy applies.
 * **JSON extraction:** The node returns the first valid JSON object, skips malformed candidates, rejects arrays, scalars, and non-standard numeric constants, and inspects at most 1,024 candidate opening braces.
 * **Code fences:** Code extraction removes complete opening info strings, including punctuation-bearing language names; unlabeled, CRLF, inline, multiple, and unmatched fences follow the same two-output contract.
 * **Markdown cleanup:** Supported formatting delimiters are removed while literal underscores inside identifiers such as snake_case are preserved.

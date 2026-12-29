@@ -43,7 +43,7 @@ class AdvancedTextFilterOperationContractTests(unittest.TestCase):
         replace_with_text="REPLACED",
         **extra,
     ):
-        # extra holds insert_text only when a test gives it, so the other tests call as older prompts do.
+        # extra holds the insert inputs only when a test gives them, so the other tests call as older prompts do.
         return self.node.process(
             text=text,
             concat_mode=concat_mode,
@@ -325,10 +325,38 @@ class AdvancedTextFilterOperationContractTests(unittest.TestCase):
                     ),
                 )
 
+    def test_new_line_switch_adds_one_line_break_without_looking_around(self):
+        cases = (
+            ("insert between", "A[old]B", "A[old\nX]B"),
+            ("insert between", "A[old\n]B", "A[old\n\nX]B"),
+            ("insert before start text", "A[old]B", "A\nX[old]B"),
+            ("insert before start text", "[old]B", "\nX[old]B"),
+            ("insert after start text", "A[old]B", "A[\nXold]B"),
+            ("insert after start text", "A[\nold]B", "A[\nX\nold]B"),
+        )
+        for operation, text, expected in cases:
+            with self.subTest(operation=operation, text=text):
+                kwargs = {"text": text, "start": "[", "end": "]", "insert_text": "X"}
+                self.assertEqual((expected, ""), self.run_node(operation, insert_on_new_line=True, **kwargs))
+                self.assertEqual(
+                    self.run_node(operation, **kwargs),
+                    self.run_node(operation, insert_on_new_line=False, **kwargs),
+                )
+        self.assertEqual(
+            ("A[\n\nXold]B", ""),
+            self.run_node("insert after start text", text="A[old]B", start="[", insert_text="\nX", insert_on_new_line=True),
+        )
+
+    def test_new_line_switch_changes_no_other_operation(self):
+        self.assertEqual(
+            self.run_node("extract between", text="A[old]B", start="[", end="]"),
+            self.run_node("extract between", text="A[old]B", start="[", end="]", insert_text="X", insert_on_new_line=True),
+        )
+
     def test_nothing_to_insert_leaves_the_text_as_it_is(self):
         for operation in self.contract["insert_contract"]["expected"]:
-            for insert_text in ("", None):
-                with self.subTest(operation=operation, insert_text=insert_text):
+            for insert_text, new_line in (("", False), (None, False), ("", True), (None, True)):
+                with self.subTest(operation=operation, insert_text=insert_text, new_line=new_line):
                     self.assertEqual(
                         ("A[B]C", ""),
                         self.run_node(
@@ -337,6 +365,7 @@ class AdvancedTextFilterOperationContractTests(unittest.TestCase):
                             start="[",
                             end="]",
                             insert_text=insert_text,
+                            insert_on_new_line=new_line,
                             policy="trigger error",
                         ),
                     )
@@ -352,11 +381,14 @@ class AdvancedTextFilterOperationContractTests(unittest.TestCase):
                     self.run_node(operation, insert_text=CANARY, policy="trigger error")
                 self.assertNotIn(CANARY, str(raised.exception))
 
-    def test_insert_text_is_the_last_input_and_not_required(self):
+    def test_insert_inputs_are_the_last_ones_and_not_required(self):
         # Saved workflows restore values by position, and Core refuses a prompt without a required input.
         input_types = self.node.INPUT_TYPES()
-        self.assertEqual("insert_text", list(input_types["optional"])[-1])
-        self.assertNotIn("insert_text", input_types["required"])
+        self.assertEqual(
+            ["replacement_rules", "insert_text", "insert_on_new_line"],
+            list(input_types["optional"])[-3:],
+        )
+        self.assertIs(False, input_types["optional"]["insert_on_new_line"][1]["default"])
         self.assertTrue(input_types["optional"]["insert_text"][1]["multiline"])
 
     def test_json_extracts_first_valid_nested_object(self):

@@ -19,7 +19,8 @@
     "optional_inputs": [
       "external_text",
       "replacement_rules",
-      "insert_text"
+      "insert_text",
+      "insert_on_new_line"
     ],
     "return_types": [
       "STRING",

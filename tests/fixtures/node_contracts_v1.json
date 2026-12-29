@@ -17,7 +17,8 @@
       "optional": [
         {"name": "external_text", "type": "*", "default": null, "widget": false},
         {"name": "replacement_rules", "type": "STRING", "default": "", "widget": true},
-        {"name": "insert_text", "type": "STRING", "default": "", "widget": true}
+        {"name": "insert_text", "type": "STRING", "default": "", "widget": true},
+        {"name": "insert_on_new_line", "type": "BOOLEAN", "default": false, "widget": true}
       ],
       "hidden": [],
       "outputs": [

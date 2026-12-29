@@ -218,13 +218,17 @@ class AdvancedTextFilter:
                     "placeholder": "Only for batch replace, one rule per line:\nfind_text -> replace_text\nbad_tag -> good_tag",
                     "tooltip": "One find_text -> replace_text rule per line, used only by the batch replace operation.",
                 }),
-                # CRITICAL: keep this input last and optional. Workflows restore values by position, and an API prompt
-                # may lack it. web/advanced_text_filter.js shows it below replace_with_text.
+                # CRITICAL: keep these inputs last, in this order, and optional. Workflows restore values by position, and
+                # an API prompt may lack them. web/advanced_text_filter.js shows them below replace_with_text.
                 "insert_text": ("STRING", {
                     "multiline": True,
                     "default": "",
                     "placeholder": "Only for the insert operations: text to insert",
                     "tooltip": "Text that the insert operations add as typed, line breaks included; use_regex and case_conversion do not change it.",
+                }),
+                "insert_on_new_line": ("BOOLEAN", {
+                    "default": False,
+                    "tooltip": "Always adds one line break before insert_text, typed or connected, without checking for one that is already there.",
                 }),
             }
         }
@@ -248,11 +252,14 @@ class AdvancedTextFilter:
                 if_not_found: str,
                 external_text: Optional[Any] = None,
                 replacement_rules: str = "",
-                insert_text: Optional[str] = "") -> Tuple[str, str]:
+                insert_text: Optional[str] = "",
+                insert_on_new_line: bool = False) -> Tuple[str, str]:
 
         if text is None: text = ""
         text_to_process = str(text)
         inserted = "" if insert_text is None else str(insert_text)
+        if insert_on_new_line and inserted:
+            inserted = "\n" + inserted
 
         if external_text is not None and concat_mode != "disabled":
             external_text_str = str(external_text)

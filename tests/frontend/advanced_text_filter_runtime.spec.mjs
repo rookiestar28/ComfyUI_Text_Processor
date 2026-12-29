@@ -6,8 +6,9 @@ const source = await fs.readFile(new URL("../../web/advanced_text_filter.js", im
 const contracts = JSON.parse(await fs.readFile(new URL("../fixtures/node_contracts_v1.json", import.meta.url), "utf8"));
 const inputs = contracts.nodes.AdvancedTextFilter;
 const SAVED = [...inputs.required, ...inputs.optional].filter((input) => input.widget).map((input) => input.name);
-const OLD = SAVED.filter((name) => name !== "insert_text");
-const SHOWN = OLD.flatMap((name) => (name === "replace_with_text" ? [name, "insert_text"] : [name]));
+const ADDED = ["insert_text", "insert_on_new_line"];
+const OLD = SAVED.filter((name) => !ADDED.includes(name));
+const SHOWN = OLD.flatMap((name) => (name === "replace_with_text" ? [name, ...ADDED] : [name]));
 
 // The two ways in which hosts restore values, read from Frontend 1.43.18 and 1.60.3.
 const HOSTS = ["by position", "by name"];
@@ -91,7 +92,7 @@ async function loadHost(page, restore) {
 
 
 for (const restore of HOSTS) {
-  test(`${restore}: insert_text shows directly below replace_with_text`, async ({ page }) => {
+  test(`${restore}: the insert fields show directly below replace_with_text`, async ({ page }) => {
     await loadHost(page, restore);
     const result = await page.evaluate((names) => {
       const node = window.__createNode(names);
@@ -101,7 +102,9 @@ for (const restore of HOSTS) {
     expect(result).toEqual({ names: SHOWN, same: true, created: "created", original: true });
   });
 
-  test(`${restore}: a workflow saved before insert_text keeps every value in its field`, async ({ page }) => {
+  for (const added of [[], ADDED.slice(0, 1)]) {
+  test(`${restore}: a workflow saved with ${OLD.length + added.length} values keeps every value in its field`, async ({ page }) => {
+    const old = [...OLD, ...added];
     await loadHost(page, restore);
     const result = await page.evaluate(({ saved, old }) => {
       const node = window.__createNode(saved);
@@ -109,16 +112,16 @@ for (const restore of HOSTS) {
       const before = JSON.stringify(info);
       const returned = node.configure(info);
       return { values: window.__values(node), returned, untouched: JSON.stringify(info) === before };
-    }, { saved: SAVED, old: OLD });
-    expect(result.values).toEqual({
-      ...Object.fromEntries(OLD.map((name) => [name, `saved ${name}`])),
-      insert_text: "default insert_text",
-    });
+    }, { saved: SAVED, old });
+    expect(result.values).toEqual(
+      Object.fromEntries(SAVED.map((name) => [name, `${old.includes(name) ? "saved" : "default"} ${name}`])),
+    );
     expect(result.returned).toBe("configured");
     expect(result.untouched).toBe(true);
   });
+  }
 
-  test(`${restore}: saved data keeps insert_text last and comes back unchanged`, async ({ page }) => {
+  test(`${restore}: saved data keeps the insert fields last and comes back unchanged`, async ({ page }) => {
     await loadHost(page, restore);
     const result = await page.evaluate((names) => {
       const first = window.__createNode(names);
@@ -146,6 +149,23 @@ test("a second registration of the same node type changes nothing more", async (
     return { names: window.__names(node), values: node.serialize().widgets_values };
   }, SAVED);
   expect(result).toEqual({ names: SHOWN, values: SAVED.map((name) => `default ${name}`) });
+});
+
+
+test("a widget of another extension keeps its place and value", async ({ page }) => {
+  await loadHost(page, "by position");
+  const result = await page.evaluate((saved) => {
+    const node = window.__createNode([...saved, "foreign"]);
+    const data = node.serialize();
+    const second = window.__createNode([...saved, "foreign"]);
+    for (const widget of second.widgets) widget.value = "changed";
+    second.configure(data);
+    return { data: data.widgets_values, values: window.__values(second), last: window.__names(second).at(-1) };
+  }, SAVED);
+  const all = [...SAVED, "foreign"];
+  expect(result.data).toEqual(all.map((name) => `default ${name}`));
+  expect(result.values).toEqual(Object.fromEntries(all.map((name) => [name, `default ${name}`])));
+  expect(result.last).toBe("foreign");
 });
 
 

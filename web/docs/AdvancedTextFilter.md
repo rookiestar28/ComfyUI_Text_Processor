@@ -15,6 +15,8 @@ find/replace pipelines.
 - `optional_text_input`: Search text or comma-separated patterns for find operations.
 - `replace_with_text`: Replacement value for find-and-replace.
 - `insert_text`: Text that the insert operations add. It may have several lines.
+- `insert_on_new_line`: When on, the insert operations add one line break before
+  `insert_text`. Off by default.
 - `use_regex`: Treats supported search or boundary values as regular expressions.
 - `case_conversion`: Optionally changes the processed target to upper or lower case.
 - `if_not_found`: Returns the original text, an empty string, or an error when no
@@ -66,6 +68,10 @@ The insert operations add `insert_text` at the first match and keep all other te
 The second output is empty. `insert_text` is added as typed: line breaks stay,
 `use_regex` applies only to the markers, and `case_conversion` does not change it. When a
 marker is missing, nothing is inserted and `if_not_found` decides the result.
+
+Turn on `insert_on_new_line` to start the added text on a new line, for example when
+`insert_text` is connected to another node. The line break is always added, also when one
+is already there. An empty `insert_text` adds nothing.
 
 ### LLM utilities
 
