@@ -411,7 +411,7 @@ class LoadImageBatchBoundaryTests(unittest.TestCase):
             return answer.replace(repr(path), "PATH")
 
         refused = message(str(self.outside))
-        self.assertIn("TEXT_PROCESSOR_IMAGE_FOLDERS", refused)
+        self.assertNotIn("TEXT_PROCESSOR_IMAGE_FOLDERS", refused)
         self.assertIn("image_folders.txt", refused)
         self.assertIn("does not exist", refused)
         for path in (str(self.root / "absent"), str(self.registered / "absent"), "absent", "../outside", ""):

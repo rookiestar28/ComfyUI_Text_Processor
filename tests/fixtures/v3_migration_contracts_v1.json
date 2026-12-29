@@ -135,7 +135,7 @@
       "state_seams": ["input_filesystem"],
       "prototype_eligible": false,
       "selected_prototype": false,
-      "rationale": "Schema depends on current ComfyUI input files; validation and execution on the allowed image folders, partly named in a list file in the pack folder, read at each run, or in an environment variable read at import."
+      "rationale": "Schema depends on current ComfyUI input files; validation and execution on the allowed image folders, partly named in a list file in the pack folder, read at each run."
     },
     "image_concat_advanced": {
       "classification": "stateless",
@@ -149,7 +149,7 @@
       "state_seams": ["incremental_class_state", "input_filesystem"],
       "prototype_eligible": false,
       "selected_prototype": false,
-      "rationale": "A class dictionary retains per-key incremental indices across executions; readable folders include those named in a list file in the pack folder, read at each run, or in an environment variable read at import."
+      "rationale": "A class dictionary retains per-key incremental indices across executions; readable folders include those named in a list file in the pack folder, read at each run."
     },
     "ResizeImageAdvanced": {
       "classification": "stateless",

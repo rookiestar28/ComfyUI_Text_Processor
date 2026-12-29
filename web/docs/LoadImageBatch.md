@@ -19,13 +19,9 @@ incremental, or seeded-random selection.
 ## Allowed folders
 
 The node reads only inside the ComfyUI input, output, and temp folders, and inside
-folders named in one of two places, which add up:
-
-- `image_folders.txt` in this node pack's folder, one full path per line. Copy
-  `image_folders.example.txt` to start. It is read at every run, so no restart is
-  needed.
-- The `TEXT_PROCESSOR_IMAGE_FOLDERS` environment variable (separated by `;` on
-  Windows and `:` elsewhere), read once when ComfyUI starts.
+the folders listed in `image_folders.txt` in this node pack's folder, one full path
+per line. Copy `image_folders.example.txt` to start. The list is read at every run, so
+no restart is needed.
 
 Everybody who can reach this ComfyUI can read the images in a listed folder, and a
 workflow cannot add folders.

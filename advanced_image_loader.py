@@ -235,8 +235,7 @@ class AdvancedImageLoader:
                         "tooltip": (
                             "Folder with images, used when input_mode is folder: a name below the ComfyUI input "
                             "folder, such as cats or cats/2026 [output], or a folder inside input, output, temp "
-                            "or a folder listed in image_folders.txt or TEXT_PROCESSOR_IMAGE_FOLDERS. Subfolders "
-                            "are not searched."
+                            "or a folder listed in image_folders.txt. Subfolders are not searched."
                         ),
                     },
                 ),

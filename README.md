@@ -68,13 +68,15 @@ An advanced automation toolkit with 23 production nodes for text processing, reu
 
 - **Changed behavior:** `Load Image Batch` and `Load Mask` now read only inside the
   ComfyUI input, output, and temp folders, and inside folders that you name in
-  `image_folders.txt` in this node pack's folder, or in the
-  `TEXT_PROCESSOR_IMAGE_FOLDERS` environment variable.
+  `image_folders.txt` in this node pack's folder.
 - A workflow that reads another folder stops with an error until that folder is
   listed. See [Allowed image folders](#allowed-image-folders) for the setup and
   for every case that changes.
 - To start your list, copy `image_folders.example.txt`. Changes to the list take
   effect at the next run, without a restart.
+- **Changed in 1.12.0:** the list file is the only way to add folders. Version 1.11.0
+  also read the `TEXT_PROCESSOR_IMAGE_FOLDERS` environment variable; it is now
+  ignored, so copy its folders into the list.
 
 </details>
 
@@ -833,8 +835,7 @@ Image and mask IO utilities for workflows that need to load batch images or pers
 `Load Image Batch`, `Load Mask`, and the `folder` mode of `Advanced Image Loader` read only inside these folders:
 
 * the ComfyUI input, output, and temp folders;
-* folders listed in `image_folders.txt` in this node pack's folder;
-* folders listed in the `TEXT_PROCESSOR_IMAGE_FOLDERS` environment variable.
+* folders listed in `image_folders.txt` in this node pack's folder.
 
 **The list file.** Copy `image_folders.example.txt` to `image_folders.txt` in the same folder (`ComfyUI/custom_nodes/<this pack's folder>/`), add one full path per line, save the file as UTF-8, and run the workflow again. No restart is needed. Lines that start with `#` and empty lines are ignored, and quotes around a path are allowed. Subfolders are included.
 
@@ -843,17 +844,7 @@ D:\photos
 \\nas\photos
 ```
 
-**The environment variable**, for Docker, cloud hosts, and start scripts. Set it before ComfyUI starts, and separate several folders with `;` on Windows and `:` elsewhere. The folders of the variable and of the file add up.
-
-```bat
-set TEXT_PROCESSOR_IMAGE_FOLDERS=D:\photos;E:\refs
-```
-
-```bash
-export TEXT_PROCESSOR_IMAGE_FOLDERS=/data/photos:/data/refs
-```
-
-* **Restart:** The list file is read at every run. The variable is read once when ComfyUI starts, so setting it later, or in another shell, has no effect.
+* **Docker and cloud hosts:** Put or mount the list file into this node pack's folder, and write the paths as the container sees them.
 * **This is a trust decision:** Everybody who can reach this ComfyUI can read the images in a listed folder. A workflow or an HTTP request cannot add folders.
 * **Entries:** Use absolute folders. A network share such as `\\nas\photos` is allowed. A whole drive (also written as `D:\...`), the file system root, relative entries, and `\\?\` or `\\.\` names are ignored with a terminal warning. A list file that cannot be read, is not UTF-8, or is larger than 64 KiB adds no folder.
 * **Updates:** `git pull` and a version switch in ComfyUI-Manager keep your `image_folders.txt`. Uninstalling or reinstalling the pack removes its folder, and the list with it. Do not edit the example file, because an update replaces it.

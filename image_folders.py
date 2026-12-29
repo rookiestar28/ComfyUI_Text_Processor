@@ -1,5 +1,5 @@
 """Which image files a workflow may read: ComfyUI's input, output and temp folders, plus the folders that the
-person at the machine names in image_folders.txt beside this module or in one environment variable."""
+person at the machine names in image_folders.txt beside this module."""
 
 from __future__ import annotations
 
@@ -13,12 +13,11 @@ from collections.abc import Callable
 
 logger = logging.getLogger(__name__)
 
-# CRITICAL: only two sources add folders, both written by the person at the machine and never by a request: the
-# variable, read once at import, and the list file in this pack's own folder, read at every request. Do not move
-# the list into a node option (the request that names a path would also grant it), into extra_model_paths.yaml
-# (ComfyUI then lists and serves every file there), into the user folder (POST /userdata can overwrite it), into
-# text_storage/ (this pack writes there) or into web/ (ComfyUI serves it).
-VARIABLE = "TEXT_PROCESSOR_IMAGE_FOLDERS"
+# CRITICAL: only the list file in this pack's own folder adds folders. The person at the machine writes it, never a
+# request, and it is read at every request. Do not move the list into a node option (the request that names a path
+# would also grant it), into extra_model_paths.yaml (ComfyUI then lists and serves every file there), into the user
+# folder (POST /userdata can overwrite it), into text_storage/ (this pack writes there) or into web/ (ComfyUI serves
+# it). Do not add a process variable either: the Comfy Registry flags a package that reads one.
 LIST_NAME = "image_folders.txt"
 LIST_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), LIST_NAME)
 _LIST_LIMIT = 64 * 1024
@@ -93,7 +92,7 @@ def _unquote(text: str) -> str:
 
 
 def _usable_folders(entries: list[str]) -> tuple[tuple[str, ...], set[str]]:
-    """The entries that may count as folders, and the kinds of problem of the others. One rule for both sources."""
+    """The entries that may count as folders, and the kinds of problem of the others."""
     rules = ntpath if os.name == "nt" else posixpath
     folders: list[str] = []
     problems: set[str] = set()
@@ -120,25 +119,10 @@ def _usable_folders(entries: list[str]) -> tuple[tuple[str, ...], set[str]]:
     return tuple(folders), problems
 
 
-def _warn(source: str, problems: set[str], texts: dict[str, str]) -> None:
+def _warn(problems: set[str], texts: dict[str, str]) -> None:
     """One warning per kind of problem, without any path or line."""
     for problem in sorted(problems):
-        logger.warning(f"[Text Processor] {source} {texts[problem]}")
-
-
-def _registered_folders(value: str) -> tuple[str, ...]:
-    """The usable entries of the variable."""
-    entries = []
-    for entry in _unquote(value).split(os.pathsep):
-        entry = _unquote(entry.strip().strip('"'))
-        if entry:
-            entries.append(entry)
-    folders, problems = _usable_folders(entries)
-    _warn(VARIABLE, problems, _ENTRY_PROBLEMS)
-    return folders
-
-
-_REGISTERED_FOLDERS: tuple[str, ...] = _registered_folders(os.environ.get(VARIABLE, ""))
+        logger.warning(f"[Text Processor] {LIST_NAME} {texts[problem]}")
 
 
 def _read_list() -> tuple[bytes, str | None]:
@@ -185,7 +169,7 @@ def _listed_folders() -> tuple[str, ...]:
     state = (failure, hashlib.sha256(data).digest()) if problems else None
     if state != _warned_state:
         _warned_state = state
-        _warn(LIST_NAME, problems, texts)
+        _warn(problems, texts)
     return folders
 
 
@@ -220,7 +204,7 @@ class AllowedFolders:
             folder_paths.get_output_directory(),
             folder_paths.get_temp_directory(),
         )
-        self._fixed = tuple(os.path.abspath(folder) for folder in comfy_folders if folder) + _REGISTERED_FOLDERS
+        self._fixed = tuple(os.path.abspath(folder) for folder in comfy_folders if folder)
         self._folders: tuple[str, ...] | None = None
         self._real: dict[str, str | None] = {}
 

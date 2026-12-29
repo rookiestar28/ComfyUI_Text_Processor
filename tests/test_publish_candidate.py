@@ -237,6 +237,33 @@ class PublishCandidateContractTests(unittest.TestCase):
             expected,
         )
 
+    def test_archive_rejects_environment_access(self):
+        expected = [candidate.TrackedPath("module.py", candidate.REGULAR_FILE_MODE)]
+        attacks = (
+            b'folders = os.environ.get("NAME", "")\n',
+            b'folders = os.environ["NAME"]\n',
+            b'folders = os.getenv("NAME")\n',
+            b'os.putenv("NAME", "x")\n',
+            b'os.unsetenv("NAME")\n',
+            b'from os import environ\n',
+            b'folders = os.environb\n',
+        )
+        for source in attacks:
+            with self.subTest(source=source), self.assertRaisesRegex(
+                candidate.CandidateError,
+                "archive_registry_environment_access",
+            ):
+                candidate.verify_archive_bytes(
+                    _zip_bytes([("module.py", source, stat.S_IFREG | 0o644)]),
+                    expected,
+                )
+
+        safe = b"# a font that is not available in this environment\n"
+        candidate.verify_archive_bytes(
+            _zip_bytes([("module.py", safe, stat.S_IFREG | 0o644)]),
+            expected,
+        )
+
     def test_archive_rejects_retired_network_capability_patterns(self):
         expected = [candidate.TrackedPath("module.py", candidate.REGULAR_FILE_MODE)]
         attacks = (

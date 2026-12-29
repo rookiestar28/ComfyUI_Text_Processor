@@ -60,6 +60,10 @@ REGISTRY_NETWORK_CAPABILITY_PATTERNS = (
     re.compile(r"(?i)(?<![A-Za-z0-9_])requests\s*\."),
     re.compile(r"(?i)(?<![A-Za-z0-9_])(?:urlopen|getaddrinfo)\s*\("),
 )
+# The Registry flagged a release for one read of a process variable, so packaged modules touch none.
+REGISTRY_ENVIRONMENT_PATTERNS = (
+    re.compile(r"(?<![A-Za-z0-9_])(?:environb?|getenvb?|putenv|unsetenv)(?![A-Za-z0-9_])"),
+)
 
 
 class CandidateError(ValueError):
@@ -82,6 +86,8 @@ def validate_registry_scan_surface(path: str, content: bytes) -> None:
         raise CandidateError("archive_registry_dynamic_execution")
     if any(pattern.search(source) for pattern in REGISTRY_NETWORK_CAPABILITY_PATTERNS):
         raise CandidateError("archive_registry_network_capability")
+    if any(pattern.search(source) for pattern in REGISTRY_ENVIRONMENT_PATTERNS):
+        raise CandidateError("archive_registry_environment_access")
 
 
 @dataclasses.dataclass(frozen=True)

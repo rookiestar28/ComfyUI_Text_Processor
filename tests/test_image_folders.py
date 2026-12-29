@@ -10,7 +10,7 @@ from unittest import mock
 
 from PIL import Image
 
-from image_folder_support import VARIABLE, link_directory, make_folder_paths, use_modules
+from image_folder_support import link_directory, make_folder_paths, use_modules
 
 WINDOWS = os.name == "nt"
 
@@ -69,35 +69,16 @@ class _Case(unittest.TestCase):
                 patcher.stop()
 
 
-class VariableTests(_Case):
-    def registered_folders(self, value):
-        return self.module._registered_folders(value)
+class EntryTests(_Case):
+    def test_an_environment_variable_adds_nothing(self):
+        # 1.11.0 read this variable; the Registry flags every package that reads the environment.
+        with mock.patch.dict(os.environ, {"TEXT_PROCESSOR_IMAGE_FOLDERS": str(self.outside)}):
+            self.load(self.registered)
+            self.assert_refused(str(self.outside))
+            self.assert_refused(str(self.outside / "secret.png"), resolve="resolve_file")
+            self.assert_folder(self.registered, self.registered)
 
-    def test_unset_and_empty_register_nothing(self):
-        for value in ("", "   ", os.pathsep, '""', f'"{os.pathsep}"'):
-            with self.subTest(value=value), self.assertNoLogs(self.module.logger):
-                self.assertEqual((), self.registered_folders(value))
-        with mock.patch.dict(os.environ, clear=True):
-            sys.modules.pop("image_folders", None)
-            import image_folders
-
-            self.assertEqual((), image_folders._REGISTERED_FOLDERS)
-
-    def test_several_entries_with_spaces_and_quotes(self):
-        first, second = str(self.registered), str(self.outside)
-        separator = os.pathsep
-        for value in (
-            f"{first}{separator}{second}",
-            f"  {first} {separator} {second}{separator}",
-            f'"{first}{separator}{second}"',
-            f"'{first}{separator}{second}'",
-            f'"{first}"{separator}"{second}"',
-            f"'{first}'{separator}'{second}'",
-        ):
-            with self.subTest(value=value), self.assertNoLogs(self.module.logger):
-                self.assertEqual((first, second), self.registered_folders(value))
-
-    def test_a_folder_that_does_not_exist_yet_stays_registered(self):
+    def test_a_folder_that_does_not_exist_yet_stays_listed(self):
         later = self.root / "later"
         self.load(later)
         self.assert_refused(str(later))
@@ -106,31 +87,20 @@ class VariableTests(_Case):
 
         self.assert_folder(later, later)
 
-    def test_a_change_after_import_has_no_effect(self):
-        with mock.patch.dict(os.environ, {VARIABLE: str(self.outside)}):
-            self.assert_refused(str(self.outside))
-
-    def test_bad_entries_are_ignored_with_one_warning_per_kind_and_no_path(self):
+    def test_bad_entries_are_ignored_by_kind_on_both_platforms(self):
         cases = {
             "nt": (
                 ["photos", "\\photos", "D:photos", "\\\\nas", "D:\\", "D:\\photos\\..", "\\\\?\\C:\\a", "\\\\.\\pipe"],
                 ["D:\\photos", "\\\\nas\\photos"],
-                3,
+                {"relative", "root", "device"},
             ),
-            "posix": (["photos", "./photos", "\\photos", "/", "//"], ["/photos", "/a b/c"], 2),
+            "posix": (["photos", "./photos", "\\photos", "/", "//"], ["/photos", "/a b/c"], {"relative", "root"}),
         }
         for platform, (bad, good, kinds) in cases.items():
-            separator = ";" if platform == "nt" else ":"
-            value = separator.join(bad + good)
-            with self.subTest(platform=platform), mock.patch.object(os, "name", platform), mock.patch.object(
-                os, "pathsep", separator
-            ):
-                with self.assertLogs(self.module.logger, "WARNING") as logs:
-                    folders = self.module._registered_folders(value)
-                self.assertEqual(len(good), len(folders), folders)
-                self.assertEqual(kinds, len(logs.records))
-                for record in logs.records:
-                    self.assertNotIn("photos", record.getMessage())
+            with self.subTest(platform=platform), mock.patch.object(os, "name", platform):
+                folders, problems = self.module._usable_folders(bad + good)
+                self.assertEqual(tuple(good), folders)
+                self.assertEqual(kinds, problems)
 
 
 class AbsoluteNameTests(_Case):
@@ -347,6 +317,7 @@ class ListFileTests(_Case):
         )
 
     def test_without_a_file_nothing_is_added_and_nothing_is_said(self):
+        os.remove(self.module.LIST_FILE)
         with self.assertNoLogs(self.module.logger):
             self.assertEqual((), self.listed())
             self.assert_refused(str(self.outside))
@@ -408,6 +379,7 @@ class ListFileTests(_Case):
                 self.assertIn("UTF-8", messages[0])
 
     def test_a_folder_in_the_place_of_the_file_gives_nothing(self):
+        os.remove(self.module.LIST_FILE)
         os.mkdir(self.module.LIST_FILE)
         folders, messages = self.warnings_of()
         self.assertEqual((), folders)
@@ -445,10 +417,10 @@ class ListFileTests(_Case):
                     else:
                         self.write(b"\xff" if failure == "not utf-8" else b"#" * (64 * 1024 + 1))
                         self.assert_refused(str(self.outside))
-                self.assert_folder(self.registered, self.registered)
+                self.assert_folder(self.folders["output"], self.folders["output"])
 
-    def test_the_variable_and_the_file_add_up(self):
-        self.write(f"{self.outside}\n")
+    def test_every_listed_folder_counts(self):
+        self.write(f"{self.outside}\n{self.registered}\n")
         self.assert_folder(self.registered, self.registered)
         self.assert_folder(self.outside, self.outside)
 
@@ -521,13 +493,6 @@ class DriveRootNameTests(_Case):
         secret = self.outside / "secret.png"
         self.assert_refused(str(secret), resolve="resolve_file")
         self.assertFalse(self.module.is_allowed(secret))
-
-    def test_the_variable_takes_none_of_them(self):
-        for form in self.forms():
-            with self.subTest(form=form):
-                with self.assertLogs("image_folders", "WARNING"):
-                    self.load(form)
-                self.assert_the_drive_stays_closed()
 
     def test_the_list_file_takes_none_of_them(self):
         for form in self.forms():
