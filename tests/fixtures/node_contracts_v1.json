@@ -16,7 +16,8 @@
       ],
       "optional": [
         {"name": "external_text", "type": "*", "default": null, "widget": false},
-        {"name": "replacement_rules", "type": "STRING", "default": "", "widget": true}
+        {"name": "replacement_rules", "type": "STRING", "default": "", "widget": true},
+        {"name": "insert_text", "type": "STRING", "default": "", "widget": true}
       ],
       "hidden": [],
       "outputs": [

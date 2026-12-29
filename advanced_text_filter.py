@@ -134,6 +134,9 @@ class AdvancedTextFilter:
             "extract after start text",
             "remove before start text",
             "remove after start text",
+            "insert between",
+            "insert before start text",
+            "insert after start text",
             
             "remove empty lines",
             "remove newlines",
@@ -160,18 +163,18 @@ class AdvancedTextFilter:
                 ),
                 "operation": (
                     operation_modes,
-                    {"tooltip": "Text filtering, extraction, replacement, or cleanup operation to run."},
+                    {"tooltip": "Text filtering, extraction, replacement, insertion, or cleanup operation to run."},
                 ),
                 
                 "start_text": ("STRING", {
                     "multiline": False,
                     "default": "",
-                    "tooltip": "Opening marker used by first-match between, before, and after operations; the marker stays in the remaining side.",
+                    "tooltip": "Opening marker used by first-match between, before, and after operations; the marker stays in the remaining side, or in the text when inserting.",
                 }),
                 "end_text": ("STRING", {
                     "multiline": False,
                     "default": "",
-                    "tooltip": "Closing marker used by between operations; both boundary markers stay in the remaining side.",
+                    "tooltip": "Closing marker used by between operations; both boundary markers stay in the remaining side, or in the text when inserting.",
                 }),
                 
                 "optional_text_input": ("STRING", {
@@ -212,8 +215,16 @@ class AdvancedTextFilter:
                 "replacement_rules": ("STRING", {
                     "multiline": True, 
                     "default": "", 
-                    "placeholder": "Syntax:\nfind_text -> replace_text\nbad_tag -> good_tag\n(One rule per line)",
-                    "tooltip": "One find_text -> replace_text rule per line for batch replacement.",
+                    "placeholder": "Only for batch replace, one rule per line:\nfind_text -> replace_text\nbad_tag -> good_tag",
+                    "tooltip": "One find_text -> replace_text rule per line, used only by the batch replace operation.",
+                }),
+                # CRITICAL: keep this input last and optional. Workflows restore values by position, and an API prompt
+                # may lack it. web/advanced_text_filter.js shows it below replace_with_text.
+                "insert_text": ("STRING", {
+                    "multiline": True,
+                    "default": "",
+                    "placeholder": "Only for the insert operations: text to insert",
+                    "tooltip": "Text that the insert operations add as typed, line breaks included; use_regex and case_conversion do not change it.",
                 }),
             }
         }
@@ -223,8 +234,8 @@ class AdvancedTextFilter:
 
     FUNCTION = "process"
     CATEGORY = "ComfyUI Text Processor"
-    DESCRIPTION = "Filters, extracts, replaces, or cleans text for prompt and LLM-output workflows."
-    SEARCH_ALIASES = ["text filter", "regex extract", "find replace", "clean text", "llm parser"]
+    DESCRIPTION = "Filters, extracts, replaces, inserts, or cleans text for prompt and LLM-output workflows."
+    SEARCH_ALIASES = ["text filter", "regex extract", "find replace", "insert text", "clean text", "llm parser"]
     OUTPUT_TOOLTIPS = (
         "Processed target text produced by the selected operation.",
         "Remaining text or extracted match context, depending on the selected operation.",
@@ -236,10 +247,12 @@ class AdvancedTextFilter:
                 use_regex: bool, case_conversion: str, 
                 if_not_found: str,
                 external_text: Optional[Any] = None,
-                replacement_rules: str = "") -> Tuple[str, str]:
+                replacement_rules: str = "",
+                insert_text: Optional[str] = "") -> Tuple[str, str]:
 
         if text is None: text = ""
         text_to_process = str(text)
+        inserted = "" if insert_text is None else str(insert_text)
 
         if external_text is not None and concat_mode != "disabled":
             external_text_str = str(external_text)
@@ -408,6 +421,8 @@ class AdvancedTextFilter:
                     elif "remove before" in operation: return (marker + part_after, part_before)
                     elif "extract after" in operation: return (part_after, part_before + marker)
                     elif "remove after" in operation: return (part_before + marker, part_after)
+                    elif operation == "insert before start text": return (part_before + inserted + marker + part_after, "")
+                    elif operation == "insert after start text": return (part_before + marker + inserted + part_after, "")
 
                 elif "between" in operation:
                     if not start_text or not end_text:
@@ -427,6 +442,8 @@ class AdvancedTextFilter:
 
                     if operation == "extract between":
                         return (target_text, before_text + after_text)
+                    elif operation == "insert between":
+                        return (before_text + target_text + inserted + after_text, "")
                     else: # remove between
                         return (before_text + after_text, target_text)
 

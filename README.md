@@ -10,12 +10,22 @@ An advanced automation toolkit with 23 production nodes for text processing, reu
 
 <details>
 
+<summary><strong>Advanced Text Filter can insert text</strong></summary>
+
+- New operations `insert between`, `insert before start text`, and `insert after start text`
+  add the text of the new `insert_text` field at the first match and keep all other text.
+- Saved workflows and API prompts keep working, and every value stays in its field.
+- Host tooltips now cover all 183 visible inputs across 23 nodes.
+
+</details>
+
+<details>
+
 <summary><strong>Base64 to Image also encodes images</strong></summary>
 
 - `Base64 to Image` has new optional inputs and four new outputs: an image connected to `encode_image` is given out as
   base64 text, as a data URI, and with its MIME type, in PNG, JPEG, or WEBP.
 - Decoding is unchanged, and saved workflows give the same results.
-- Host tooltips now cover all 182 visible inputs across 23 nodes.
 
 </details>
 
@@ -379,7 +389,7 @@ If you prefer terminal commands or don't use the Manager:
 * **Validated Desktop floor:** Desktop 0.9.4 with Core 0.22.3 and Frontend 1.43.18 is the oldest host combination covered by the compatibility contract.
 * **Compatibility evidence:** Core 0.29.0 / Frontend 1.49.1 is a historical contract snapshot. Offline source-derived regressions now distinguish the Desktop floor, Core 0.47.0 with its declared Frontend 1.60.3, and independent Frontend 1.61.11 sources observed on 2026-12-03, including the separate graph that Frontend 1.61 keeps for each open workflow. The 2026-10-29 observations (Core 0.43.0, Frontends 1.57.6 and 1.60.0) remain as historical fixtures. The Core and independent Frontend checkouts include commits after their version tags. These tests exercise local facades and the node pack; they do not certify execution on those host builds or change the minimum supported version.
 * **Node API posture:** Production nodes remain on V1 for compatibility. V3 migration is intentionally deferred until ComfyUI publishes a stable node API newer than the experimental `v0_0_2` contract.
-* **In-app guidance:** All 182 visible node inputs provide host tooltips, and 10 complex nodes also provide fallback Markdown help in ComfyUI's node-help surface.
+* **In-app guidance:** All 183 visible node inputs provide host tooltips, and 10 complex nodes also provide fallback Markdown help in ComfyUI's node-help surface.
 
 ---
 
@@ -392,9 +402,9 @@ Whether you need to precisely extract sections from a large text block, batch re
 ### Core Features
 
 * **Dual Outputs (Node Chaining)**: Provides `processed_text (Target)` and `remaining_text` outputs. You can chain the `remaining_text` to another `AdvancedTextFilter` node for multi-step text parsing.
-* **17 Operation Modes**:
+* **20 Operation Modes**:
   * Global Find/Replace/Extract
-  * First-Match Split/Between
+  * First-Match Split/Between/Insert
   * Format Cleanup
   * LLM Output Parsing (JSON, Code blocks)
 * **Robust Error Handling:** If no match is found, `return original text` routes preprocessed input to `processed_text (Target)` and clears `remaining_text`; `return empty string` reverses those outputs; `trigger error` raises a static node error.
@@ -416,13 +426,14 @@ This group finds and processes **all** matching instances. It uses the `optional
 * **`find and replace`**: Replaces all keywords with `replace_with_text`.
 * **`find all (extract)`**: Extracts all matched keywords; returns original text with matches removed as "remaining".
 
-#### B. Split & Between (First Match Only)
+#### B. Split, Between & Insert (First Match Only)
 
 This group targets only the **first** matched instance. It uses the `start_text` and `end_text` fields.
 
 * **`extract between`** / **`remove between`**
 * **`extract before start text`** / **`remove before start text`**
 * **`extract after start text`** / **`remove after start text`**
+* **`insert between`** / **`insert before start text`** / **`insert after start text`**: Add the text of the `insert_text` field and keep everything else. With `A[old]B`, start `[`, end `]`, and `X` to insert, they return `A[oldX]B`, `AX[old]B`, and `A[Xold]B`.
 
 #### C. Text Cleanup
 
@@ -458,6 +469,7 @@ Designed for Img2Text workflows or bulk cleaning.
 * **Missing-match policy:** For every search, extraction, boundary, and LLM parsing operation, "return original text" sends the preprocessed input to processed_text and an empty string to remaining_text; "return empty string" reverses those outputs; "trigger error" raises a node error with a static reason.
 * **Preprocessing order:** external_text concatenation and case conversion happen before matching, so fallback output uses the fully preprocessed input.
 * **First-match markers:** With LEFT<MARK>RIGHT, extracting before returns LEFT / <MARK>RIGHT, removing before returns <MARK>RIGHT / LEFT, extracting after returns RIGHT / LEFT<MARK>, and removing after returns LEFT<MARK> / RIGHT.
+* **Insertion:** insert_text is added as typed at the first match, remaining_text is empty, and neither use_regex nor case_conversion changes the added text. When a marker is missing, nothing is inserted and the missing-match policy applies.
 * **JSON extraction:** The node returns the first valid JSON object, skips malformed candidates, rejects arrays, scalars, and non-standard numeric constants, and inspects at most 1,024 candidate opening braces.
 * **Code fences:** Code extraction removes complete opening info strings, including punctuation-bearing language names; unlabeled, CRLF, inline, multiple, and unmatched fences follow the same two-output contract.
 * **Markdown cleanup:** Supported formatting delimiters are removed while literal underscores inside identifiers such as snake_case are preserved.

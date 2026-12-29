@@ -155,6 +155,7 @@ class FrontendHarnessContractTests(unittest.TestCase):
         self.assertEqual(
             [
                 REPO_DIR / "web" / "advanced_resolution_selector.js",
+                REPO_DIR / "web" / "advanced_text_filter.js",
                 REPO_DIR / "web" / "global_random_seed.js",
             ],
             runtime_javascript,

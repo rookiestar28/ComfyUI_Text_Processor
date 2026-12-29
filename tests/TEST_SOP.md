@@ -27,8 +27,8 @@ This document is the source-of-truth local verification workflow for **ComfyUI T
   tracked frontend browser-test harness.
 - Node entrypoint: `__init__.py`.
 - Registered node modules live as root-level `.py` files.
-- Runtime frontend extensions live in `web/global_random_seed.js` and
-  `web/advanced_resolution_selector.js`.
+- Runtime frontend extensions live in `web/global_random_seed.js`,
+  `web/advanced_resolution_selector.js`, and `web/advanced_text_filter.js`.
 - `package.json` and Playwright provide mandatory frontend contract/E2E validation.
 - The foundational harness does not itself add product runtime JavaScript; every
   frontend extension introduced later enters this same lane.

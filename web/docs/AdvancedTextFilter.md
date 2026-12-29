@@ -1,6 +1,6 @@
 # Advanced Text Filter
 
-Filters, extracts, replaces, or cleans text with explicit handling for missing
+Filters, extracts, replaces, inserts, or cleans text with explicit handling for missing
 matches. Use it for prompt cleanup, structured-output extraction, and repeatable
 find/replace pipelines.
 
@@ -8,18 +8,20 @@ find/replace pipelines.
 
 - `text`: Primary text processed by the selected operation.
 - `concat_mode`: Optionally prepends or appends `external_text` before processing.
-- `operation`: Selects the filtering, extraction, replacement, or cleanup behavior.
+- `operation`: Selects the filtering, extraction, replacement, insertion, or cleanup
+  behavior.
 - `start_text`: Opening marker for between, before, and after operations.
 - `end_text`: Closing marker for operations that use a bounded range.
 - `optional_text_input`: Search text or comma-separated patterns for find operations.
 - `replace_with_text`: Replacement value for find-and-replace.
+- `insert_text`: Text that the insert operations add. It may have several lines.
 - `use_regex`: Treats supported search or boundary values as regular expressions.
 - `case_conversion`: Optionally changes the processed target to upper or lower case.
 - `if_not_found`: Returns the original text, an empty string, or an error when no
   requested match exists.
 - `external_text`: Optional upstream value combined according to `concat_mode`.
-- `replacement_rules`: One `find_text -> replace_text` rule per line for batch
-  replacement.
+- `replacement_rules`: One `find_text -> replace_text` rule per line. Only the
+  `batch replace` operation uses it.
 
 ## Behavior
 
@@ -51,6 +53,19 @@ For `LEFT<MARK>RIGHT`, the boundary operations assign the marker as follows:
 
 `extract between` and `remove between` preserve both boundary markers on their
 remaining side.
+
+### Inserting text
+
+The insert operations add `insert_text` at the first match and keep all other text. For
+`A[old]B` with `start_text` `[`, `end_text` `]`, and `insert_text` `X`:
+
+- `insert between` returns `A[oldX]B`: the text goes directly before `end_text`.
+- `insert before start text` returns `AX[old]B`.
+- `insert after start text` returns `A[Xold]B`.
+
+The second output is empty. `insert_text` is added as typed: line breaks stay,
+`use_regex` applies only to the markers, and `case_conversion` does not change it. When a
+marker is missing, nothing is inserted and `if_not_found` decides the result.
 
 ### LLM utilities
 

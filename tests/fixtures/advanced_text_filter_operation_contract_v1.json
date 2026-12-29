@@ -18,7 +18,8 @@
     ],
     "optional_inputs": [
       "external_text",
-      "replacement_rules"
+      "replacement_rules",
+      "insert_text"
     ],
     "return_types": [
       "STRING",
@@ -39,6 +40,9 @@
       "extract after start text",
       "remove before start text",
       "remove after start text",
+      "insert between",
+      "insert before start text",
+      "insert after start text",
       "remove empty lines",
       "remove newlines",
       "strip lines (trim)",
@@ -68,7 +72,10 @@
       "batch replace (use replacement_rules)",
       "remove between",
       "remove before start text",
-      "remove after start text"
+      "remove after start text",
+      "insert between",
+      "insert before start text",
+      "insert after start text"
     ]
   },
   "fallback_contract": {
@@ -136,6 +143,19 @@
         "A<START><END>Z",
         "INNER"
       ]
+    }
+  },
+  "insert_contract": {
+    "input": "A<START>INNER<END>Z<START>SECOND<END>",
+    "start": "<START>",
+    "regex_start": "<ST\\w+>",
+    "end": "<END>",
+    "regex_end": "<E.D>",
+    "insert_text": "+X\n",
+    "expected": {
+      "insert between": "A<START>INNER+X\n<END>Z<START>SECOND<END>",
+      "insert before start text": "A+X\n<START>INNER<END>Z<START>SECOND<END>",
+      "insert after start text": "A<START>+X\nINNER<END>Z<START>SECOND<END>"
     }
   },
   "json_contract": {

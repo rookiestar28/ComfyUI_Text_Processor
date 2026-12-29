@@ -41,7 +41,9 @@ class AdvancedTextFilterOperationContractTests(unittest.TestCase):
         external_text=None,
         concat_mode="disabled",
         replace_with_text="REPLACED",
+        **extra,
     ):
+        # extra holds insert_text only when a test gives it, so the other tests call as older prompts do.
         return self.node.process(
             text=text,
             concat_mode=concat_mode,
@@ -55,6 +57,7 @@ class AdvancedTextFilterOperationContractTests(unittest.TestCase):
             if_not_found=policy,
             external_text=external_text,
             replacement_rules=replacement_rules,
+            **extra,
         )
 
     def missing_kwargs(self, operation):
@@ -67,7 +70,7 @@ class AdvancedTextFilterOperationContractTests(unittest.TestCase):
             return {"optional": "NO_MATCH"}
         if operation == "batch replace (use replacement_rules)":
             return {"replacement_rules": "NO_MATCH -> REPLACED"}
-        if operation in {"extract between", "remove between"}:
+        if operation in {"extract between", "remove between", "insert between"}:
             return {"start": "NO_START", "end": "NO_END"}
         if "start text" in operation:
             return {"start": "NO_START"}
@@ -127,13 +130,13 @@ class AdvancedTextFilterOperationContractTests(unittest.TestCase):
             node_spec["if_not_found_policies"],
             list(input_types["required"]["if_not_found"][0]),
         )
-        self.assertEqual(17, len(node_spec["operation_modes"]))
+        self.assertEqual(20, len(node_spec["operation_modes"]))
         self.assertEqual(3, len(node_spec["if_not_found_policies"]))
 
     def test_missing_policy_matrix_literal_and_regex(self):
         groups = self.contract["missing_aware_operation_groups"]
         operations = groups["extraction_like"] + groups["transform_like"]
-        self.assertEqual(12, len(operations))
+        self.assertEqual(15, len(operations))
         for operation in operations:
             self.assert_missing_result(operation, use_regex=False)
             self.assert_missing_result(operation, use_regex=True)
@@ -276,6 +279,85 @@ class AdvancedTextFilterOperationContractTests(unittest.TestCase):
                         end=marker["between_end"],
                     ),
                 )
+
+    def test_insert_places_the_text_at_the_first_match(self):
+        insert = self.contract["insert_contract"]
+        for operation, expected in insert["expected"].items():
+            for use_regex in (False, True):
+                prefix = "regex_" if use_regex else ""
+                with self.subTest(operation=operation, use_regex=use_regex):
+                    self.assertEqual(
+                        (expected, ""),
+                        self.run_node(
+                            operation,
+                            text=insert["input"],
+                            start=insert[f"{prefix}start"],
+                            end=insert[f"{prefix}end"],
+                            use_regex=use_regex,
+                            insert_text=insert["insert_text"],
+                        ),
+                    )
+
+    def test_insert_between_looks_for_the_end_after_the_start(self):
+        self.assertEqual(
+            ("]A[X]B", ""),
+            self.run_node("insert between", text="]A[]B", start="[", end="]", insert_text="X"),
+        )
+        self.assertEqual(
+            ("|A|", ""),
+            self.run_node("insert between", text="||", start="|", end="|", insert_text="A"),
+        )
+        with self.assertRaisesRegex(ValueError, r"^\[AdvancedTextFilter\] end boundary not found$"):
+            self.run_node("insert between", text="]A[", start="[", end="]", insert_text="X", policy="trigger error")
+
+    def test_insert_text_is_literal_and_keeps_its_case(self):
+        for insert_text in (r"\1 \g<0> $1 .*", "Mixed Case", " \n "):
+            with self.subTest(insert_text=insert_text):
+                self.assertEqual(
+                    (f"A[{insert_text}B", ""),
+                    self.run_node(
+                        "insert after start text",
+                        text="a[b",
+                        start=r"(\[)",
+                        use_regex=True,
+                        case_conversion="to UPPERCASE",
+                        insert_text=insert_text,
+                    ),
+                )
+
+    def test_nothing_to_insert_leaves_the_text_as_it_is(self):
+        for operation in self.contract["insert_contract"]["expected"]:
+            for insert_text in ("", None):
+                with self.subTest(operation=operation, insert_text=insert_text):
+                    self.assertEqual(
+                        ("A[B]C", ""),
+                        self.run_node(
+                            operation,
+                            text="A[B]C",
+                            start="[",
+                            end="]",
+                            insert_text=insert_text,
+                            policy="trigger error",
+                        ),
+                    )
+
+    def test_a_missing_boundary_drops_the_inserted_text(self):
+        for operation in self.contract["insert_contract"]["expected"]:
+            with self.subTest(operation=operation):
+                self.assertEqual(
+                    (BASE_TEXT, ""),
+                    self.run_node(operation, start="NO_START", end="NO_END", insert_text=CANARY),
+                )
+                with self.assertRaises(ValueError) as raised:
+                    self.run_node(operation, insert_text=CANARY, policy="trigger error")
+                self.assertNotIn(CANARY, str(raised.exception))
+
+    def test_insert_text_is_the_last_input_and_not_required(self):
+        # Saved workflows restore values by position, and Core refuses a prompt without a required input.
+        input_types = self.node.INPUT_TYPES()
+        self.assertEqual("insert_text", list(input_types["optional"])[-1])
+        self.assertNotIn("insert_text", input_types["required"])
+        self.assertTrue(input_types["optional"]["insert_text"][1]["multiline"])
 
     def test_json_extracts_first_valid_nested_object(self):
         contract = self.contract["json_contract"]

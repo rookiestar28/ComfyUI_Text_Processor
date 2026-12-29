@@ -70,7 +70,7 @@ class DependencyMetadataTests(unittest.TestCase):
 
     def test_readme_documents_behavior_without_internal_content(self):
         readme = (REPO_DIR / "README.md").read_text(encoding="utf-8")
-        self.assertIn("* **17 Operation Modes**:", readme)
+        self.assertIn("* **20 Operation Modes**:", readme)
         self.assertIn(
             "normalizes missing-match routing and preserves\n"
             "  correct before/after marker ownership",
@@ -184,6 +184,7 @@ class DependencyMetadataTests(unittest.TestCase):
             "image_folders.py",
             "image_folders.example.txt",
             "web/advanced_resolution_selector.js",
+            "web/advanced_text_filter.js",
             "web/global_random_seed.js",
             "pyproject.toml",
             "requirements.txt",
