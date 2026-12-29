@@ -397,14 +397,15 @@ If you prefer terminal commands or don't use the Manager:
 
 This is a powerful and flexible text processing node for ComfyUI, designed to automate and simplify your dynamic prompt workflows.
 
-Whether you need to precisely extract sections from a large text block, batch replace keywords, or clean up messy text, this node provides robust support. Its **dual-output design** allows you to create complex **node chaining**, passing the remaining text from one node to the next for further processing.
+Whether you need to precisely extract sections from a large text block, insert text at a marker, batch replace keywords, or clean up messy text, this node provides robust support. Its **dual-output design** allows you to create complex **node chaining**, passing the remaining text from one node to the next for further processing.
 
 ### Core Features
 
 * **Dual Outputs (Node Chaining)**: Provides `processed_text (Target)` and `remaining_text` outputs. You can chain the `remaining_text` to another `AdvancedTextFilter` node for multi-step text parsing.
 * **20 Operation Modes**:
   * Global Find/Replace/Extract
-  * First-Match Split/Between/Insert
+  * First-Match Split/Between
+  * First-Match Insert
   * Format Cleanup
   * LLM Output Parsing (JSON, Code blocks)
 * **Robust Error Handling:** If no match is found, `return original text` routes preprocessed input to `processed_text (Target)` and clears `remaining_text`; `return empty string` reverses those outputs; `trigger error` raises a static node error.
@@ -416,7 +417,7 @@ Whether you need to precisely extract sections from a large text block, batch re
 
 ### Operation modes
 
-The node's operations are split into five categories:
+The node's operations are split into six categories:
 
 #### A. Find / Replace / Extract (Global Operations)
 
@@ -426,20 +427,34 @@ This group finds and processes **all** matching instances. It uses the `optional
 * **`find and replace`**: Replaces all keywords with `replace_with_text`.
 * **`find all (extract)`**: Extracts all matched keywords; returns original text with matches removed as "remaining".
 
-#### B. Split, Between & Insert (First Match Only)
+#### B. Split & Between (First Match Only)
 
 This group targets only the **first** matched instance. It uses the `start_text` and `end_text` fields.
 
 * **`extract between`** / **`remove between`**
 * **`extract before start text`** / **`remove before start text`**
 * **`extract after start text`** / **`remove after start text`**
-* **`insert between`** / **`insert before start text`** / **`insert after start text`**: Add the text of the `insert_text` field and keep everything else. With `A[old]B`, start `[`, end `]`, and `X` to insert, they return `A[oldX]B`, `AX[old]B`, and `A[Xold]B`.
 
-#### C. Text Cleanup
+#### C. Insert (First Match Only)
+
+This group adds the text of the `insert_text` field at the first match and keeps all other text. The field is directly below `replace_with_text` and may hold several lines. The examples use the text `A[old]B` with `start_text` `[`, `end_text` `]`, and `insert_text` `X`:
+
+| Operation | Where the text goes | Fields used | Result |
+| --- | --- | --- | --- |
+| **`insert between`** | Directly before `end_text`, after any text already between the markers | `start_text`, `end_text`, `insert_text` | `A[oldX]B` |
+| **`insert before start text`** | Directly before `start_text` | `start_text`, `insert_text` | `AX[old]B` |
+| **`insert after start text`** | Directly after `start_text` | `start_text`, `insert_text` | `A[Xold]B` |
+
+* The full text comes out of `processed_text (Target)`; `remaining_text` is empty.
+* `insert_text` is added exactly as typed. `use_regex` applies only to the markers, and `case_conversion` does not change the added text.
+* When a marker is missing, nothing is inserted and `if_not_found` decides the result. An empty `insert_text` leaves the text unchanged.
+* To add a tag to a prompt section such as `quality: masterpiece;`, use `insert between` with `start_text` `quality:`, `end_text` `;`, and `insert_text` `, best quality`. The result is `quality: masterpiece, best quality;`.
+
+#### D. Text Cleanup
 
 * `remove empty lines`, `remove newlines`, `strip lines (trim)`, `remove all whitespace`.
 
-#### D. LLM Utilities
+#### E. LLM Utilities
 
 Specialized tools for processing raw outputs from Large Language Models (LLMs).
 
@@ -447,12 +462,12 @@ Specialized tools for processing raw outputs from Large Language Models (LLMs).
 * **`LLM: extract JSON object ({...})`**: Locates and extracts the first valid JSON object structure, useful for chaining with JSON parsers.
 * **`LLM: clean markdown formatting`**: Removes bold (`**`), italics (`*`), headers (`#`), and links to return clean, plain text.
 
-#### E. Batch Operations
+#### F. Batch Operations
 
 Designed for Img2Text workflows or bulk cleaning.
 
 * **`batch replace (use replacement_rules)`**: Performs multiple find-and-replace operations in a single pass.
-  * Uses the `replacement_rules` input box.
+  * Uses the `replacement_rules` input box at the bottom of the node. No other operation uses this box.
   * **Syntax:** `find_text -> replace_text` (one rule per line).
   * Example:
 
