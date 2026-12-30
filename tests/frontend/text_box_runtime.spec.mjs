@@ -4,8 +4,6 @@ import fs from "node:fs/promises";
 
 const source = await fs.readFile(new URL("../../web/text_box.js", import.meta.url), "utf8").catch(() => null);
 const UP = "上游 <b>one</b>\nline 2";
-const BRIGHT = "rgb(74, 222, 128)";
-const DARK = "rgb(20, 83, 45)";
 
 
 async function loadHost(page, { background = "#222222", size = "10px", registrations = 1 } = {}) {
@@ -97,7 +95,7 @@ test("typed text is the value of the widget, and the only thing given to the hos
     const { widget, minWidth, minHeight } = window.__node.made;
     return { same: widget === window.__node.widgets[0], type: widget.type, socketless: widget.options.socketless, minWidth, minHeight, lines: widget.options.getMinHeight() };
   });
-  expect(made).toEqual({ same: true, type: "TP_TEXT_BOX", socketless: true, minWidth: 400, minHeight: 280, lines: 116 });
+  expect(made).toEqual({ same: true, type: "TP_TEXT_BOX", socketless: true, minWidth: 400, minHeight: 280, lines: 128 });
 });
 
 test("connected text shows after a run while nothing is typed, and is never the value", async ({ page }) => {
@@ -254,32 +252,22 @@ test("a reload in the same page shows the last text of the same source only", as
   expect(await state(page)).toEqual({ shown: "", typed: "" });
 });
 
-for (const [name, background, color] of [["dark", "#222222", BRIGHT], ["light", "#ffffff", DARK], ["light grey", "#c9c9c9", DARK], ["light in a new syntax", "oklch(0.95 0 0)", DARK]]) {
-  test(`large green text on a ${name} background`, async ({ page }) => {
-    await loadHost(page, { background, size: "16px" });
-    await expect(box(page)).toHaveCSS("color", color);
-    await expect(box(page)).toHaveCSS("font-size", "20px");
-    await connectedRun(page);
-    await expect(box(page)).toHaveCSS("color", color);
+for (const [theme, background] of [["dark", "#222222"], ["light", "#ffffff"]]) {
+  test(`large bright green text on black in a ${theme} theme, typed or connected`, async ({ page }) => {
+    await loadHost(page, { background });
+    for (const text of ["", UP]) {
+      await connectedRun(page, text);
+      await expect(box(page)).toHaveCSS("color", "rgb(57, 255, 20)");
+      await expect(box(page)).toHaveCSS("background-color", "rgb(0, 0, 0)");
+      await expect(box(page)).toHaveCSS("font-size", "16px");
+    }
   });
 }
 
-test("size and colour follow the host without a reload, and the style settles", async ({ page }) => {
+test("the size follows the text size of the host without a reload", async ({ page }) => {
   await loadHost(page);
-  await expect(box(page)).toHaveCSS("font-size", "14px");
-  await page.evaluate(() => {
-    document.documentElement.style.setProperty("--comfy-textarea-font-size", "12px");
-    document.documentElement.style.setProperty("--comfy-input-bg", "#fafafa");
-  });
-  await expect(box(page)).toHaveCSS("font-size", "16px");
-  await expect(box(page)).toHaveCSS("color", DARK);
-  const changes = await page.evaluate(async () => {
-    let count = 0;
-    new MutationObserver((records) => { count += records.length; }).observe(document.head, { childList: true, characterData: true, subtree: true });
-    await new Promise((resolve) => setTimeout(resolve, 200));
-    return count;
-  });
-  expect(changes).toBe(0);
+  await page.evaluate(() => document.documentElement.style.setProperty("--comfy-textarea-font-size", "14px"));
+  await expect(box(page)).toHaveCSS("font-size", "20px");
 });
 
 test("the wheel scrolls long text and otherwise belongs to the canvas, like the middle button", async ({ page }) => {

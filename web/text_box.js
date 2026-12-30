@@ -6,7 +6,7 @@ const WIDGET_TYPE = "TP_TEXT_BOX";
 const UPSTREAM_INPUT = "input_text";
 const UI_KEY = "tp_text_box";
 const CSS_CLASS = "tp-text-box";
-const EXTRA_FONT_SIZE = 4;
+const EXTRA_FONT_SIZE = 6;
 const DEFAULT_FONT_SIZE = 10;
 const VISIBLE_LINES = 4;
 const LINE_HEIGHT = 1.5;
@@ -14,8 +14,8 @@ const PADDING = 6;
 const CANVAS_MARGIN = 10;
 const MIN_NODE_SIZE = [400, 200];
 const FIRST_NODE_HEIGHT = 280;
-const FALLBACK_BACKGROUND = "#222222";
-const GREENS = Object.freeze(["#4ade80", "#14532d"]);
+const BLACK = "#000000";
+const GREEN = "#39ff14";
 const WAITING_TEXT = "Connected text shows here after a run. Type to use your own text.";
 const CONNECTED_TITLE = "Connected text. Type to use your own text instead.";
 
@@ -151,55 +151,20 @@ function passToCanvas(element) {
   });
 }
 
-function luminance(color) {
-  // The canvas turns every CSS colour syntax into plain RGB.
-  const canvas = document.createElement("canvas");
-  canvas.width = 1;
-  canvas.height = 1;
-  const context = canvas.getContext("2d", { willReadFrequently: true });
-  context.fillStyle = FALLBACK_BACKGROUND;
-  context.fillStyle = color;
-  context.fillRect(0, 0, 1, 1);
-  const [red, green, blue] = [...context.getImageData(0, 0, 1, 1).data].map((value) => {
-    const part = value / 255;
-    return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-}
-
-function contrast(first, second) {
-  const [low, high] = [luminance(first), luminance(second)].sort((a, b) => a - b);
-  return (high + 0.05) / (low + 0.05);
-}
-
-function updateStyle() {
-  const background = getComputedStyle(document.body).getPropertyValue("--comfy-input-bg").trim() || FALLBACK_BACKGROUND;
-  const color = GREENS.reduce((best, next) => (contrast(next, background) > contrast(best, background) ? next : best));
-  const css = `
-.${CSS_CLASS} {
-  box-sizing: border-box; width: 100%; height: 100%; margin: 0; padding: ${PADDING}px; border: none; border-radius: 4px; resize: none; overflow: hidden auto;
-  background-color: var(--comfy-input-bg, ${FALLBACK_BACKGROUND}); color: ${color}; font-family: var(--font-mono, monospace);
-  font-size: calc(var(--comfy-textarea-font-size, ${DEFAULT_FONT_SIZE}px) + ${EXTRA_FONT_SIZE}px); line-height: ${LINE_HEIGHT};
-}
-.${CSS_CLASS}::placeholder { color: ${color}; opacity: 0.6; }`;
-  // The observer below also sees this element, so an unchanged style must not be written again.
-  if (styleElement.textContent !== css) {
-    styleElement.textContent = css;
-  }
-}
-
 function ensureStyle() {
   if (styleElement) {
     return;
   }
   styleElement = document.createElement("style");
+  // Black in every theme: the bright green needs a dark box to stand out.
+  styleElement.textContent = `
+.${CSS_CLASS} {
+  box-sizing: border-box; width: 100%; height: 100%; margin: 0; padding: ${PADDING}px; border: none; border-radius: 4px; resize: none; overflow: hidden auto;
+  background-color: ${BLACK}; color: ${GREEN}; font-family: var(--font-mono, monospace);
+  font-size: calc(var(--comfy-textarea-font-size, ${DEFAULT_FONT_SIZE}px) + ${EXTRA_FONT_SIZE}px); line-height: ${LINE_HEIGHT};
+}
+.${CSS_CLASS}::placeholder { color: ${GREEN}; opacity: 0.6; }`;
   document.head.append(styleElement);
-  updateStyle();
-  const observer = new MutationObserver(updateStyle);
-  for (const target of [document.documentElement, document.body]) {
-    observer.observe(target, { attributes: true, attributeFilter: ["class", "style", "data-theme"] });
-  }
-  observer.observe(document.head, { childList: true, characterData: true, subtree: true });
 }
 
 function minimumHeight() {

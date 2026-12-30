@@ -12,7 +12,7 @@ An advanced automation toolkit with 24 production nodes for text processing, reu
 
 <summary><strong>New TextBox node with large green text</strong></summary>
 
-- `TextBox` shows typed or connected text in large, bright green letters and gives it out as one string.
+- `TextBox` shows typed or connected text in large, bright green letters on black and gives it out as one string.
 - Text from another node shows after a run while nothing is typed; typed text comes first.
 - Turn `concat` on to join the connected text and the typed text, with an optional separator and line break.
 - Host tooltips now cover all 189 visible inputs across 24 nodes.
@@ -515,8 +515,8 @@ A smart text combiner that merges up to 7 text sources into a single string.
 
 ### TextBox
 
-One large text box that shows typed text or text from another node. The letters are bright green, darker green on light
-themes, and 4 px larger than the text size set in ComfyUI.
+One large text box that shows typed text or text from another node. The letters are bright green on black in every
+theme, and 6 px larger than the text size set in ComfyUI: 16 px by default.
 
 | `input_text` | Typed text | The box shows | Output, `concat` off | Output, `concat` on |
 | --- | --- | --- | --- | --- |
