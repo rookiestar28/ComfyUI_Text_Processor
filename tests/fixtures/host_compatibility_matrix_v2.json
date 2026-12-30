@@ -788,10 +788,10 @@
       "sha256": "64cf8945febf42b3cbeea45f450260211d764a9e695c1c410daeb0ae1bff0685", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
     },
     "node_contracts_v1.json": {
-      "sha256": "6dd4071313332be269d9a1d96dd261488eae4d432eca9c32ad3bd54d5585794d", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+      "sha256": "845106e408e177070d4e845371064db0d5c5bdec06b220badbd1c99178799f4f", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
     },
     "node_help_host_contracts_v1.json": {
-      "sha256": "b2ca5bd56ed5c452bfe06cfe93c125034fe11d84c1766c3f0ca62bdb3ab02f07", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+      "sha256": "b202dbc0a8c846ba268b6ce6401460a12b2d6afc043cecd5659f4c8e955b4aa3", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
     },
     "h3_resolution_selector_contract_v1.json": {
       "sha256": "0816644d0c113fa3a16ec15c6ac0749fa34c1a3d7b506f0a59c53e05f7043d26", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
@@ -806,7 +806,7 @@
       "sha256": "e3d51c97f3f6f6beeab7e9f9b56deaf28918b5629dea99a8acfc088300724a4b", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
     },
     "v3_migration_contracts_v1.json": {
-      "sha256": "805ca9534549a73a1a853da80f3467d3f02785a2f43635df7a927f81d5a45c79", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
+      "sha256": "d61b9f03dbdc142e4d208da2b8fb73e75a242985d3a2fa079191535b346e72f9", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"
     },
     "v3_text_input_workflows_v1.json": {
       "sha256": "2f7889b041a0ac3573b27e60aaec70e3fe2fe2cd081fc1421155da0136ac922b", "_sha256_note": "Public source or fixture hash; # pragma: allowlist secret"

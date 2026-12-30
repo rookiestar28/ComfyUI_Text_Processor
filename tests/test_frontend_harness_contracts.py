@@ -157,6 +157,7 @@ class FrontendHarnessContractTests(unittest.TestCase):
                 REPO_DIR / "web" / "advanced_resolution_selector.js",
                 REPO_DIR / "web" / "advanced_text_filter.js",
                 REPO_DIR / "web" / "global_random_seed.js",
+                REPO_DIR / "web" / "text_box.js",
             ],
             runtime_javascript,
         )
@@ -169,13 +170,14 @@ class FrontendHarnessContractTests(unittest.TestCase):
         )
 
         node_contracts = _read_json("tests/fixtures/node_contracts_v1.json")
-        self.assertEqual(23, len(node_contracts["nodes"]))
+        self.assertEqual(24, len(node_contracts["nodes"]))
         self.assertIn("TP_Base64ToImage", node_contracts["nodes"])
         self.assertIn("Global_RandomSeed", node_contracts["nodes"])
         self.assertIn("TP_AdvancedResolutionSelector", node_contracts["nodes"])
         self.assertIn("TP_SplitString", node_contracts["nodes"])
         self.assertIn("TP_H3ResolutionSelector", node_contracts["nodes"])
         self.assertIn("TP_AdvancedImageLoader", node_contracts["nodes"])
+        self.assertIn("TP_TextBox", node_contracts["nodes"])
 
 
 if __name__ == "__main__":

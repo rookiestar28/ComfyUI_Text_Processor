@@ -179,6 +179,13 @@
       "selected_prototype": false,
       "rationale": "Decoded outputs derive only from the input text and the failure-mode choice, encoded outputs only from the connected image, mask, format and quality; terminal warnings retain no state."
     },
+    "TP_TextBox": {
+      "classification": "stateless",
+      "state_seams": ["input_only_string_join"],
+      "prototype_eligible": true,
+      "selected_prototype": false,
+      "rationale": "The output derives only from the typed text, the connected text and the join settings; showing the connected text is display state of the pack's frontend extension."
+    },
     "TP_H3ResolutionSelector": {
       "classification": "stateless",
       "state_seams": ["input_only_h3_resolution"],

@@ -140,6 +140,7 @@ base64_image.py
 h3_resolution_selector.py
 advanced_image_loader.py
 image_folders.py
+text_box.py
 ```
 
 ## One-command Full Test Scripts
@@ -216,7 +217,8 @@ python -m py_compile `
   base64_image.py `
   h3_resolution_selector.py `
   advanced_image_loader.py `
-  image_folders.py
+  image_folders.py `
+  text_box.py
 ```
 
 Bash:
@@ -245,7 +247,8 @@ python -m py_compile \
   base64_image.py \
   h3_resolution_selector.py \
   advanced_image_loader.py \
-  image_folders.py
+  image_folders.py \
+  text_box.py
 ```
 
 ### 4. Focused changed-node checks

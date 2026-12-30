@@ -84,7 +84,8 @@ conda run -n comfyui python -m py_compile `
   base64_image.py `
   h3_resolution_selector.py `
   advanced_image_loader.py `
-  image_folders.py
+  image_folders.py `
+  text_box.py
 ```
 
 Run focused changed-node assertions.
@@ -144,7 +145,8 @@ python -m py_compile \
   base64_image.py \
   h3_resolution_selector.py \
   advanced_image_loader.py \
-  image_folders.py
+  image_folders.py \
+  text_box.py
 ```
 
 Run focused changed-node assertions with deterministic inputs.

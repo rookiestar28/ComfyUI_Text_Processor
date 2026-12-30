@@ -464,6 +464,24 @@
       "function": "base64_to_image",
       "category": "ComfyUI Text Processor/Image"
     },
+    "TP_TextBox": {
+      "required": [
+        {"name": "text", "type": "STRING", "default": "", "widget": true}
+      ],
+      "optional": [
+        {"name": "input_text", "type": "STRING", "default": null, "widget": false},
+        {"name": "concat", "type": "BOOLEAN", "default": false, "widget": true},
+        {"name": "separator", "type": "STRING", "default": "", "widget": true},
+        {"name": "separator_new_line", "type": "BOOLEAN", "default": false, "widget": true}
+      ],
+      "hidden": [],
+      "outputs": [
+        {"index": 0, "type": "STRING", "name": "text"}
+      ],
+      "output_node": true,
+      "function": "process",
+      "category": "ComfyUI Text Processor"
+    },
     "TP_H3ResolutionSelector": {
       "required": [
         {"name": "aspect_ratio", "type": "COMBO", "default": "16:9 (Widescreen)", "widget": true},

@@ -1,6 +1,6 @@
 # ComfyUI Text Processor
 
-An advanced automation toolkit with 23 production nodes for text processing, reusable storage, dynamic prompts, seed orchestration, image and mask workflows, composition, and export.
+An advanced automation toolkit with 24 production nodes for text processing, reusable storage, dynamic prompts, seed orchestration, image and mask workflows, composition, and export.
 
 ![Workflow Demo](./examples/advanced_text_filter.png)
 
@@ -10,13 +10,23 @@ An advanced automation toolkit with 23 production nodes for text processing, reu
 
 <details>
 
+<summary><strong>New TextBox node with large green text</strong></summary>
+
+- `TextBox` shows typed or connected text in large, bright green letters and gives it out as one string.
+- Text from another node shows after a run while nothing is typed; typed text comes first.
+- Turn `concat` on to join the connected text and the typed text, with an optional separator and line break.
+- Host tooltips now cover all 189 visible inputs across 24 nodes.
+
+</details>
+
+<details>
+
 <summary><strong>Advanced Text Filter can insert text</strong></summary>
 
 - New operations `insert between`, `insert before start text`, and `insert after start text`
   add the text of the new `insert_text` field at the first match and keep all other text.
 - The new `insert_on_new_line` switch starts the added text on a new line.
 - Saved workflows and API prompts keep working, and every value stays in its field.
-- Host tooltips now cover all 184 visible inputs across 23 nodes.
 
 </details>
 
@@ -390,7 +400,7 @@ If you prefer terminal commands or don't use the Manager:
 * **Validated Desktop floor:** Desktop 0.9.4 with Core 0.22.3 and Frontend 1.43.18 is the oldest host combination covered by the compatibility contract.
 * **Compatibility evidence:** Core 0.29.0 / Frontend 1.49.1 is a historical contract snapshot. Offline source-derived regressions now distinguish the Desktop floor, Core 0.47.0 with its declared Frontend 1.60.3, and independent Frontend 1.61.11 sources observed on 2026-12-03, including the separate graph that Frontend 1.61 keeps for each open workflow. The 2026-10-29 observations (Core 0.43.0, Frontends 1.57.6 and 1.60.0) remain as historical fixtures. The Core and independent Frontend checkouts include commits after their version tags. These tests exercise local facades and the node pack; they do not certify execution on those host builds or change the minimum supported version.
 * **Node API posture:** Production nodes remain on V1 for compatibility. V3 migration is intentionally deferred until ComfyUI publishes a stable node API newer than the experimental `v0_0_2` contract.
-* **In-app guidance:** All 184 visible node inputs provide host tooltips, and 10 complex nodes also provide fallback Markdown help in ComfyUI's node-help surface.
+* **In-app guidance:** All 189 visible node inputs provide host tooltips, and 10 complex nodes also provide fallback Markdown help in ComfyUI's node-help surface.
 
 ---
 
@@ -502,6 +512,24 @@ A smart text combiner that merges up to 7 text sources into a single string.
 * **Flexible Inputs:** Mix of 3 input slots (for chaining) and 4 text widgets (for manual input).
 * **Auto-Cleaning:** Automatically filters out empty inputs to prevent double separators.
 * **Fun Fallback:** If no input is provided, it returns a cute placeholder prompt.
+
+### TextBox
+
+One large text box that shows typed text or text from another node. The letters are bright green, darker green on light
+themes, and 4 px larger than the text size set in ComfyUI.
+
+| `input_text` | Typed text | The box shows | Output, `concat` off | Output, `concat` on |
+| --- | --- | --- | --- | --- |
+| not connected | any | typed text | typed text | typed text |
+| connected | yes | typed text | typed text | connected text + separator + typed text |
+| connected | none | connected text, after a run | connected text | connected text |
+
+* **Typing over connected text:** Start typing or paste, and the connected text makes room. Erase your text and it comes back. It can also be selected and copied.
+* **Joining:** `separator` is used exactly as typed. `separator_new_line` adds one line break after it. When one of the two parts is empty, neither is added.
+* **Spaces count:** A single space or line break in the box is typed text and hides the connected text.
+* **Shown after a run:** ComfyUI knows the connected text only after a run. It is not saved in the workflow, so run once more after reloading the page.
+* **Runs by itself:** Like a preview node, it runs with everything before it, even when nothing uses its output.
+* **In a subgraph:** The text box works inside a subgraph but cannot be promoted to the subgraph node, because it has no input socket of its own. Connect `input_text` instead.
 
 ### Split String
 

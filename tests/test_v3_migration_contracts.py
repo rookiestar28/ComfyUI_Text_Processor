@@ -212,7 +212,7 @@ class V3MigrationContractTests(unittest.TestCase):
         with PackageImportContext() as package:
             self.assertEqual(set(package.NODE_CLASS_MAPPINGS), set(classifications))
 
-        self.assertEqual(23, len(classifications))
+        self.assertEqual(24, len(classifications))
         counts = Counter()
         selected = []
         for node_id, entry in classifications.items():
@@ -230,7 +230,7 @@ class V3MigrationContractTests(unittest.TestCase):
 
         self.assertEqual(
             {
-                "stateless": 13,
+                "stateless": 14,
                 "external_stateful": 3,
                 "class_stateful": 3,
                 "instance_stateful": 4,
