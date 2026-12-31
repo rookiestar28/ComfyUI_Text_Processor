@@ -1,5 +1,5 @@
 NODE_ID = "TP_TextBox"
-DISPLAY_NAME = "TextBox"
+DISPLAY_NAME = "Text Box Advanced"
 UI_KEY = "tp_text_box"
 
 
@@ -26,7 +26,10 @@ class TextBox:
                     "STRING",
                     {
                         "forceInput": True,
-                        "tooltip": "Text from another node. It is used when nothing is typed, or together with the typed text when concat is on.",
+                        "tooltip": (
+                            "Text from another node. It is used when nothing is typed, or together with the typed text when concat is on. "
+                            "Markdown shows formatted; the output keeps the source text."
+                        ),
                     },
                 ),
                 "concat": (
@@ -59,8 +62,8 @@ class TextBox:
     FUNCTION = "process"
     CATEGORY = "ComfyUI Text Processor"
     OUTPUT_NODE = True
-    DESCRIPTION = "Shows typed or connected text in a large text box and can join both. It runs even when nothing uses its output."
-    SEARCH_ALIASES = ["text box", "textbox", "show text", "display text", "preview text", "concat text", "multiline text"]
+    DESCRIPTION = "Shows typed or connected text in a large text box, formats connected Markdown, and can join both texts. It runs even when nothing uses its output."
+    SEARCH_ALIASES = ["text box", "textbox", "show text", "display text", "preview text", "concat text", "multiline text", "markdown", "md viewer"]
 
     def process(self, text="", input_text=None, concat=False, separator="", separator_new_line=False):
         upstream = None if input_text is None else str(input_text)

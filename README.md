@@ -10,6 +10,16 @@ An advanced automation toolkit with 24 production nodes for text processing, reu
 
 <details>
 
+<summary><strong>Text Box Advanced shows Markdown</strong></summary>
+
+- `TextBox` is now called `Text Box Advanced`. Saved workflows keep working.
+- Connected text in Markdown shows formatted by itself: headings, lists, tables, code, links, and more.
+- The output stays the source text, and typing works as before.
+
+</details>
+
+<details>
+
 <summary><strong>New TextBox node with large green text</strong></summary>
 
 - `TextBox` shows typed or connected text in large, bright green letters on black and gives it out as one string.
@@ -513,10 +523,11 @@ A smart text combiner that merges up to 7 text sources into a single string.
 * **Auto-Cleaning:** Automatically filters out empty inputs to prevent double separators.
 * **Fun Fallback:** If no input is provided, it returns a cute placeholder prompt.
 
-### TextBox
+### Text Box Advanced
 
-One large text box that shows typed text or text from another node. The letters are bright green on black in every
-theme, and 6 px larger than the text size set in ComfyUI: 16 px by default.
+One large text box that shows typed text or text from another node, and shows connected Markdown formatted. It was
+called TextBox in 1.13.0. The letters are bright green on black in every theme, and 6 px larger than the text size set
+in ComfyUI: 16 px by default.
 
 | `input_text` | Typed text | The box shows | Output, `concat` off | Output, `concat` on |
 | --- | --- | --- | --- | --- |
@@ -525,6 +536,9 @@ theme, and 6 px larger than the text size set in ComfyUI: 16 px by default.
 | connected | none | connected text, after a run | connected text | connected text |
 
 * **Typing over connected text:** Start typing or paste, and the connected text makes room. Erase your text and it comes back. It can also be selected and copied.
+* **Markdown:** Connected text that is clearly Markdown shows formatted while nothing is typed. The output is always the source text. Click the box, then press Ctrl+A and Ctrl+C to copy the source.
+* **What counts as Markdown:** A heading, bold text, a closed code block, a table, a web link, a task, or at least two list or quote lines. Prompt syntax such as `__wildcard__`, `<lora:name:1>`, `(text:1.2)`, and `#tag` does not count. Typed text and text over 100,000 characters show as they are.
+* **Nothing is loaded:** Pictures in Markdown show as links, so the box never contacts another site by itself.
 * **Joining:** `separator` is used exactly as typed. `separator_new_line` adds one line break after it. When one of the two parts is empty, neither is added.
 * **Spaces count:** A single space or line break in the box is typed text and hides the connected text.
 * **Shown after a run:** ComfyUI knows the connected text only after a run. It is not saved in the workflow, so run once more after reloading the page.

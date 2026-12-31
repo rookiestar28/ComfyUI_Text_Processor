@@ -101,7 +101,7 @@ class NodeRegistrationTests(unittest.TestCase):
                 "Advanced Image Loader",
                 module.NODE_DISPLAY_NAME_MAPPINGS["TP_AdvancedImageLoader"],
             )
-            self.assertEqual("TextBox", module.NODE_DISPLAY_NAME_MAPPINGS["TP_TextBox"])
+            self.assertEqual("Text Box Advanced", module.NODE_DISPLAY_NAME_MAPPINGS["TP_TextBox"])
             self.assertNotIn("Base64ToImage", module.NODE_CLASS_MAPPINGS)
             self.assertNotIn("SplitString", module.NODE_CLASS_MAPPINGS)
             self.assertNotIn("SplitStringByDelimiter", module.NODE_CLASS_MAPPINGS)

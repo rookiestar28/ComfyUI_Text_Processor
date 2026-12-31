@@ -89,7 +89,7 @@ class TextBoxContractTests(unittest.TestCase):
         module = _module()
         node = module.TextBox
         self.assertEqual({"TP_TextBox": node}, module.NODE_CLASS_MAPPINGS)
-        self.assertEqual({"TP_TextBox": "TextBox"}, module.NODE_DISPLAY_NAME_MAPPINGS)
+        self.assertEqual({"TP_TextBox": "Text Box Advanced"}, module.NODE_DISPLAY_NAME_MAPPINGS)
         self.assertEqual((("STRING",), ("text",)), (node.RETURN_TYPES, node.RETURN_NAMES))
         self.assertEqual(1, len(node.OUTPUT_TOOLTIPS))
         self.assertEqual("ComfyUI Text Processor", node.CATEGORY)
